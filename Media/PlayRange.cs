@@ -56,14 +56,22 @@ public struct PlayRange : IPlayRange {
     public ulong TrueEnd(ulong duration) {
         return End == 0 ? duration : End;
     }
+    public ulong TrueEnd(TimeSpan duration) {
+        return End == 0 ? (ulong)Math.Round(duration.TotalMilliseconds) : End;
+    }
     public ulong TrueSpan(ulong duration) {
         var end = TrueEnd(duration);
         return (end > Start) ? end - Start : 0;
+    }
+    public ulong TrueSpan(TimeSpan duration) {
+        return TrueSpan((ulong)Math.Round(duration.TotalMilliseconds));
     }
 
     public TimeSpan StartAsTimeSpan => TimeSpan.FromMilliseconds(Start);
     public TimeSpan TrueEndAsTimeSpan(ulong duration) { return TimeSpan.FromMilliseconds(TrueEnd(duration)); }
     public TimeSpan TrueSpanAsTimeSpan(ulong duration) { return TimeSpan.FromMilliseconds(TrueSpan(duration)); }
+    public TimeSpan TrueEndAsTimeSpan(TimeSpan duration) { return TimeSpan.FromMilliseconds(TrueEnd(duration)); }
+    public TimeSpan TrueSpanAsTimeSpan(TimeSpan duration) { return TimeSpan.FromMilliseconds(TrueSpan(duration)); }
 
     public void AdjustTrueEnd(ulong duration) {
         if(End==0) {

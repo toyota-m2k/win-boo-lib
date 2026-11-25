@@ -5,19 +5,19 @@ using System.Text;
 namespace io.github.toyota32k.BooLib.Utils;
 
 public class DisposableCollection : IDisposable {
-    private readonly List<IDisposable> _disposables = new List<IDisposable>();
+    public readonly List<IDisposable> Disposables = new List<IDisposable>();
     public void Add(params IDisposable[] disposables) {
-        _disposables.AddRange(disposables);
+        Disposables.AddRange(disposables);
     }
     public void DisposeOne(IDisposable d) {
-        _disposables.Remove(d);
+        Disposables.Remove(d);
         d.Dispose();
     }
 
     public void Dispose() {
-        foreach (var disposable in _disposables) {
+        foreach (var disposable in Disposables) {
             disposable.Dispose();
         }
-        _disposables.Clear();
+        Disposables.Clear();
     }
 }
