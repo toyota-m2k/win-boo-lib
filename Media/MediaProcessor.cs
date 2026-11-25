@@ -1,12 +1,10 @@
 ﻿using io.github.toyota32k.BooLib.Media.builtin;
 using io.github.toyota32k.BooLib.Utils;
-using Microsoft.UI.Xaml.Shapes;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 using static io.github.toyota32k.BooLib.Media.builtin.FastStart;
 

@@ -1,9 +1,5 @@
 ﻿using io.github.toyota32k.BooLib.Utils;
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.IO;
-using System.Text;
 using System.Threading.Tasks;
 using Windows.Storage;
 
@@ -30,33 +26,4 @@ public static class ConvUtil {
 
     #endregion
 
-    #region Temp File
-
-    //public static string TempPathFrom(string path, int num) {
-    //    var dir = Path.GetDirectoryName(path);
-    //    if (dir == null) {
-    //        throw new ArgumentException($"Invalid path: {path}");
-    //    }
-    //    var ext = Path.GetExtension(path);
-    //    var name = Path.GetFileNameWithoutExtension(path);
-    //    return Path.Combine(dir, $"{name}_{num}{ext}");
-    //}
-    //public static string TempPathFrom(string path, string suffix) {
-    //    var dir = Path.GetDirectoryName(path);
-    //    if (dir == null) {
-    //        throw new ArgumentException($"Invalid path: {path}");
-    //    }
-    //    var ext = Path.GetExtension(path);
-    //    var name = Path.GetFileNameWithoutExtension(path);
-    //    return Path.Combine(dir, $"{name}_{suffix}{ext}");
-    //}
-    //public static string TempPath(string path, string name) {
-    //    var dir = Path.GetDirectoryName(path);
-    //    if (dir == null) {
-    //        throw new ArgumentException($"Invalid path: {path}");
-    //    }
-    //    var ext = Path.GetExtension(path);
-    //    return Path.Combine(dir, name);
-    //}
-    #endregion
 }

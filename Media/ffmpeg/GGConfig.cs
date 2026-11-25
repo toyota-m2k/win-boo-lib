@@ -14,12 +14,7 @@ public static class GGConfig {
     public static double MaxFrameRate { get; private set; } = DEFAULT_MAX_FPS;
     public static int CRF { get; private set; } = 23;
     
-    public enum VideoCodec {
-        H264,
-        H265,
-        NoChange,
-    }
-    public static VideoCodec OutputVideoCodec { get; set; } = VideoCodec.NoChange;
+    public static VideoCodecOption OutputVideoCodec { get; set; } = VideoCodecOption.NoChange;
 
     /**
      * FSApiからFFMpegCoreを初期化するために呼び出します。

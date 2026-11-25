@@ -1,17 +1,11 @@
 ﻿using FFMpegCore;
 using FFMpegCore.Enums;
 using io.github.toyota32k.BooLib.Utils;
-using Microsoft.UI.Xaml.Shapes;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
-using System.Globalization;
-using System.IO;
-using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
-using Windows.Storage;
 
 namespace io.github.toyota32k.BooLib.Media;
 
@@ -313,115 +307,5 @@ public class GGConverter : IMediaConverter {
     }
 
     #endregion
-
-    //#region Trimming with Ranges
-
-    //public ConvertResult Trimming(
-    //    string inPath,                      // 入力ファイル
-    //    string outPath,                     // 出力ファイル
-    //    List<PlayRange> ranges,             // 有効再生範囲の配列
-    //    ExtractOption extractOption,        // 抽出オプション
-    //    IMPProgress progress,               // 進捗コールバック
-    //    IAnalysis? inputInfo=null) {        // 入力ファイル情報（optional)
-    //    GGConfig.Configure();
-    //    if (inputInfo == null) {
-    //        inputInfo = GGAnalyzer.Analyze(inPath);
-    //    }
-    //    if (ranges.Count == 0) {
-    //        return ConvertResult.Error(new Exception("No range specified"), inputInfo);
-    //    }
-    //    if (ranges.Count == 1) {
-    //        ConvUtil.ProgressProcess(progress, MPProcessId.TRIMMING);
-    //        return Extract(inPath, outPath, ranges[0], extractOption, progress, TimeSpan.Zero, TimeSpan.FromMilliseconds(ranges[0].TrueSpan((ulong)(Math.Round(inputInfo.Duration.TotalMilliseconds)))), inputInfo);
-    //    }
-
-    //    var totalDuration = TimeSpan.FromMilliseconds(ranges.Aggregate((ulong)0, (sum, range) => sum + range.TrueSpan((ulong)(Math.Round(inputInfo.Duration.TotalMilliseconds)))));
-    //    var tempFiles = new List<string>();
-    //    try {
-    //        // PlayRange毎にファイルを分割
-    //        ConvUtil.ProgressProcess(progress, MPProcessId.SPLITTING);
-    //        TimeSpan initial = TimeSpan.Zero;
-    //        for (int i = 0; i < ranges.Count; i++) {
-    //            var tempPath = ConvUtil.TempPathFrom(outPath, i);
-    //            tempFiles.Add(tempPath);
-    //            var range = ranges[i];
-    //            if (!Extract(inPath, tempPath, range, extractOption, progress, initial, totalDuration, inputInfo).Result) {
-    //                throw new Exception($"Failed to split {i}");
-    //            }
-    //            initial += TimeSpan.FromMilliseconds(range.TrueSpan((ulong)(Math.Round(inputInfo.Duration.TotalMilliseconds))));
-    //            //CountProgress("Splitting:", progress, i + 1, ranges.Count);
-    //        }
-
-    //        // 分割したファイルを結合
-    //        var combineResult = Combine(tempFiles, outPath, progress, totalDuration);
-    //        if (!combineResult.Result) {
-    //            throw new Exception("Failed to combine files.");
-    //        }
-
-    //        ConvUtil.ProgressProcess(progress, MPProcessId.DISPOSING, 100, "Completed.");
-    //        return ConvertResult.Success(inputInfo, combineResult.After);
-    //    }
-    //    catch (Exception e) {
-    //        ConvUtil.ProgressProcess(progress, MPProcessId.DISPOSING, 0, "Failed.");
-    //        FileUtil.SafeDelete(outPath);
-    //        return ConvertResult.Error(e, inputInfo);
-    //    }
-    //    finally {
-    //        foreach (var file in tempFiles) {
-    //            FileUtil.SafeDelete(file);
-    //        }
-    //    }
-    //}
-    //public async Task<ConvertResult> TrimmingAsync(string inPath, string outPath, List<PlayRange> ranges, ExtractOption extractOption, IMPProgress progress, IAnalysis inputInfo) {
-    //    GGConfig.Configure();
-    //    if (inputInfo == null) {
-    //        inputInfo = GGAnalyzer.Analyze(inPath);
-    //    }
-    //    if (ranges.Count == 0) {
-    //        return ConvertResult.Error(new Exception("No range specified"), inputInfo);
-    //    }
-    //    if (ranges.Count == 1) {
-    //        ConvUtil.ProgressProcess(progress, MPProcessId.TRIMMING);
-    //        return await ExtractAsync(inPath, outPath, ranges[0], extractOption, progress, TimeSpan.Zero, TimeSpan.FromMilliseconds(ranges[0].TrueSpan((ulong)(Math.Round(inputInfo.Duration.TotalMilliseconds)))), inputInfo);
-    //    }
-
-    //    var totalDuration = TimeSpan.FromMilliseconds(ranges.Aggregate((ulong)0, (sum, range) => sum + range.TrueSpan((ulong)(Math.Round(inputInfo.Duration.TotalMilliseconds)))));
-    //    var tempFiles = new List<string>();
-    //    try {
-    //        // PlayRange毎にファイルを分割
-    //        ConvUtil.ProgressProcess(progress, MPProcessId.SPLITTING);
-    //        TimeSpan initial = TimeSpan.Zero;
-    //        for (int i = 0; i < ranges.Count; i++) {
-    //            var tempPath = ConvUtil.TempPathFrom(outPath, i);
-    //            tempFiles.Add(tempPath);
-    //            var range = ranges[i];
-    //            if (!(await ExtractAsync(inPath, tempPath, range, extractOption, progress, initial, totalDuration, inputInfo)).Result) {
-    //                throw new Exception($"Failed to split {i}");
-    //            }
-    //            initial += range.TrueSpanAsTimeSpan((ulong)Math.Round(inputInfo.Duration.TotalMilliseconds));
-    //            // CountProgress("Splitting:", progress, i + 1, ranges.Count);
-    //        }
-
-    //        // 分割したファイルを結合
-    //        var combineResult = await CombineAsync(tempFiles, outPath, progress, totalDuration);
-    //        if (!combineResult.Result) {
-    //            throw new Exception("Failed to combine files.");
-    //        }
-
-    //        ConvUtil.ProgressProcess(progress, MPProcessId.DISPOSING, 100, "Completed.");
-    //        return ConvertResult.Success(inputInfo, combineResult.After);
-    //    }
-    //    catch (Exception e) {
-    //        ConvUtil.ProgressProcess(progress, MPProcessId.DISPOSING, 0, "Failed.");
-    //        FileUtil.SafeDelete(outPath);
-    //        return ConvertResult.Error(e, inputInfo);
-    //    }
-    //    finally {
-    //        foreach (var file in tempFiles) {
-    //            FileUtil.SafeDelete(file);
-    //        }
-    //    }
-    //}
-    //#endregion
 }
 

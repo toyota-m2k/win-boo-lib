@@ -1,8 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Text;
-using Windows.ApplicationModel.Email.DataProvider;
 
 namespace io.github.toyota32k.BooLib.Media;
 

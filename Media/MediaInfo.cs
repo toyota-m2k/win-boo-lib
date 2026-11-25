@@ -1,9 +1,7 @@
 ﻿using FFMpegCore;
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
-using static io.github.toyota32k.BooLib.Media.GGAnalyzer;
 
 namespace io.github.toyota32k.BooLib.Media;
 

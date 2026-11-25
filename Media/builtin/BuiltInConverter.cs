@@ -1,15 +1,12 @@
-﻿using FFMpegCore.Enums;
-using io.github.toyota32k.BooLib.Utils;
+﻿using io.github.toyota32k.BooLib.Utils;
 using System;
 using System.Collections.Generic;
-using System.Text;
 using System.Threading.Tasks;
 using Windows.Foundation;
 using Windows.Media.Editing;
 using Windows.Media.MediaProperties;
 using Windows.Media.Transcoding;
 using Windows.Storage;
-using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace io.github.toyota32k.BooLib.Media.builtin; 
 

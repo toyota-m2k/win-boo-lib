@@ -1,11 +1,6 @@
-﻿using FFMpegCore;
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
+﻿using System;
 using System.Globalization;
-using System.IO;
 using System.Text;
-using System.Threading.Tasks;
 
 namespace io.github.toyota32k.BooLib.Media;
 
