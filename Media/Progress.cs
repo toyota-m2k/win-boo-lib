@@ -78,7 +78,13 @@ public class Progress {
             totalText = total.ToString(@"mm\:ss");
         }
         var percentText = percent.ToString("F1");
-        return $"{currentText}/{totalText} ({percentText}%)";
+        var composed = $"{currentText}/{totalText} ({percentText}%)";
+
+        //var percent2 = current.Ticks * 100.0 / total.Ticks;
+        //MediaProcessor.Logger.Debug(composed + $"  ({current}/{total}/{percent}/{percent2})");
+
+
+        return composed;
     }
 
     private static string CountProgress(int current, int total) {

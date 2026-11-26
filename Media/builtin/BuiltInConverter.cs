@@ -17,7 +17,7 @@ public class BuiltInConverter : IMediaConverter {
 
     public int MaxLengthInPixel { get; set; } = GGConfig.MaxLengthInPixel;    // 長辺の最大値
     public double MaxFrameRate { get; set; } = GGConfig.MaxFrameRate;
-    public int MaxBitRate { get; set; } = GGConfig.MaxBitRate;
+    public BitrateDirective MaxBitRate { get; set; } = BitrateDirective.Default;
     public int CRF { get; set; } = GGConfig.CRF;                         // 圧縮率 ... ignored in BuiltInConverter
     public VideoCodecOption PreferCodec { get; set; } = VideoCodecOption.NoChange;
 
@@ -130,48 +130,49 @@ public class BuiltInConverter : IMediaConverter {
         if (maxLength>MaxLengthInPixel) {
             width = width * MaxLengthInPixel / maxLength;
             height = height * MaxLengthInPixel / maxLength;
-            maxLength = Math.Max(width, height);
         }
 
         Func<VideoEncodingQuality,MediaEncodingProfile> ProfileCreator;
-
+        SupportedCodec codec = SupportedCodec.AVC;
         if (PreferCodec == VideoCodecOption.NoChange) {
-            ProfileCreator = string.Equals(prop.Subtype,MediaEncodingSubtypes.Hevc, StringComparison.OrdinalIgnoreCase) ? MediaEncodingProfile.CreateHevc : MediaEncodingProfile.CreateMp4;
+            codec = string.Equals(prop.Subtype, MediaEncodingSubtypes.Hevc, StringComparison.OrdinalIgnoreCase) ? SupportedCodec.HEVC : SupportedCodec.AVC;
         }
         else {
-            ProfileCreator = (PreferCodec== VideoCodecOption.H265) ? MediaEncodingProfile.CreateHevc : MediaEncodingProfile.CreateMp4;
+            codec = (PreferCodec == VideoCodecOption.H265) ? SupportedCodec.HEVC : SupportedCodec.AVC;
         }
+        ProfileCreator = (codec== SupportedCodec.HEVC) ? MediaEncodingProfile.CreateHevc : MediaEncodingProfile.CreateMp4;
 
-        MediaEncodingProfile profile;
-        if (maxLength < 720) {
-            profile = ProfileCreator(VideoEncodingQuality.Ntsc);
-        }
-        else if (maxLength < 1280) {
-            profile = ProfileCreator(VideoEncodingQuality.HD720p);
-        }
-        else if (maxLength < 1920) {
-            profile = ProfileCreator(VideoEncodingQuality.HD1080p);
-        }
-        else if (maxLength < 3840) {
-            profile = ProfileCreator(VideoEncodingQuality.Uhd2160p);
-        }
-        else {
-            profile = ProfileCreator(VideoEncodingQuality.Uhd4320p);
-        }
         uint w = (uint)Math.Round(width);
         uint h = (uint)Math.Round(height);
-        profile.Video.Width = w - (w % 4);       // widthは4の倍数でなければならない
-        profile.Video.Height = h - (h % 4);      // heightは2の倍数でないとエラーになるっぽい。   
 
-        profile.Video.Bitrate = prop.Bitrate > 0 ? Math.Min(prop.Bitrate, (uint)MaxBitRate) : (uint)MaxBitRate;
-        if ((prop.FrameRate.Numerator/prop.FrameRate.Denominator)< MaxFrameRate) {
+        MediaEncodingProfile profile = Math.Max(w, h) switch {
+            <= 720 => ProfileCreator(VideoEncodingQuality.Ntsc),
+            <= 1280 => ProfileCreator(VideoEncodingQuality.HD720p),
+            <= 1920 => ProfileCreator(VideoEncodingQuality.HD1080p),
+            <= 3840 => ProfileCreator(VideoEncodingQuality.Uhd2160p),
+            _ => ProfileCreator(VideoEncodingQuality.Uhd4320p)
+        };
+
+        var frameRate = (double)prop.FrameRate.Numerator / (double)prop.FrameRate.Denominator;
+        if ( frameRate < MaxFrameRate) {
             profile.Video.FrameRate.Numerator = prop.FrameRate.Numerator;
             profile.Video.FrameRate.Denominator = prop.FrameRate.Denominator;
-        } else {
+        }
+        else {
             var (num, den) = ToFrameRateFraction(MaxFrameRate);
             profile.Video.FrameRate.Numerator = num;
             profile.Video.FrameRate.Denominator = den;
+            frameRate = MaxFrameRate;
         }
+
+        profile.Video.Width = w - (w % 4);       // widthは4の倍数でなければならない
+        profile.Video.Height = h - (h % 4);      // heightは2の倍数でないとエラーになるっぽい。   
+
+        uint bitrate = (uint)MaxBitRate.Bitrate;
+        if (MaxBitRate.Auto) {
+            bitrate = BitrateGuideline.CalculateVideoBitrate(codec, w, h, MaxBitRate.Quality, (uint)Math.Round(frameRate));
+        }
+        profile.Video.Bitrate = prop.Bitrate > 0 ? Math.Min(prop.Bitrate, bitrate) : bitrate;
 
         if (audioProps != null) {
             profile.Audio.ChannelCount = Math.Min(audioProps.ChannelCount, profile.Audio.ChannelCount);
@@ -203,7 +204,7 @@ public class BuiltInConverter : IMediaConverter {
             composition.Clips.Add(clip);
             mTrimmingTask = composition.RenderToFileAsync(outFile, MediaTrimmingPreference.Fast, GetCompressEncodingProfile(clip));
             mTrimmingTask.Progress = async (ai, pi) => {
-                progress.UpdateDuration(TimeSpan.FromMilliseconds(duration.TotalMicroseconds * pi / 100));
+                progress.UpdateDuration(TimeSpan.FromMilliseconds(duration.TotalMilliseconds * pi / 100));
             };
             var r = await mTrimmingTask;
             if (r == TranscodeFailureReason.None) {
@@ -245,7 +246,7 @@ public class BuiltInConverter : IMediaConverter {
             composition.Clips.Add(clip);
             mTrimmingTask = composition.RenderToFileAsync(outFile, MediaTrimmingPreference.Fast, GetCopyEncodingProfile(clip));
             mTrimmingTask.Progress = async (ai, pi) => {
-                progress.UpdateDuration(TimeSpan.FromMilliseconds(duration.TotalMicroseconds * pi / 100));
+                progress.UpdateDuration(TimeSpan.FromMilliseconds(duration.TotalMilliseconds * pi / 100));
             };
             var r = await mTrimmingTask;
             if (r == TranscodeFailureReason.None) {
@@ -287,7 +288,7 @@ public class BuiltInConverter : IMediaConverter {
             var outFile = await FileUtil.CreateStorageFile(outPath);
             mTrimmingTask = composition.RenderToFileAsync(outFile, MediaTrimmingPreference.Fast, GetCompressEncodingProfile(composition.Clips[0]));
             mTrimmingTask.Progress = async (ai, pi) => {
-                progress.UpdateDuration(TimeSpan.FromMilliseconds(duration.TotalMicroseconds * pi / 100));
+                progress.UpdateDuration(TimeSpan.FromMilliseconds(duration.TotalMilliseconds * pi / 100));
             };
             var r = await mTrimmingTask;
             if (r == TranscodeFailureReason.None) {

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Net.Security;
 using System.Threading;
 using System.Threading.Tasks;
 using static io.github.toyota32k.BooLib.Media.builtin.FastStart;
@@ -19,7 +20,7 @@ public class MediaProcessor: IMediaConverter {
     public static MediaProcessor SharedInstance { get; } = new MediaProcessor(GGConfig.UseFFMpeg);
 
     public MediaProcessor(bool useFFMpeg) {
-        Converter = GGConfig.UseFFMpeg ? new GGConverter() : new BuiltInConverter();
+        Converter = useFFMpeg ? new GGConverter() : new BuiltInConverter();
     }
 
     #region IMediaConverter Properties
@@ -35,6 +36,10 @@ public class MediaProcessor: IMediaConverter {
     public double MaxFrameRate {
         get => Converter.MaxFrameRate;
         set { Converter.MaxFrameRate = value; }
+    }
+    public BitrateDirective MaxBitRate {
+        get => Converter.MaxBitRate;
+        set { Converter.MaxBitRate = value; }
     }
     public int CRF {
         get => Converter.CRF;

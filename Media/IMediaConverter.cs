@@ -16,10 +16,23 @@ public enum VideoCodecOption {
     NoChange,
 }
 
+public struct BitrateDirective {
+    public bool Auto;
+    public PresetQuality Quality;
+    public int Bitrate;
+    public BitrateDirective(bool auto, PresetQuality quality, int maxBitrate) {
+        Auto = auto;
+        Quality = quality;
+        Bitrate = maxBitrate;
+    }
+    public static BitrateDirective Default = new BitrateDirective(true, PresetQuality.Std, 2_000_000);
+}
+
 public interface IMediaConverter {
     VideoCodecOption PreferCodec { get; set; }
     int MaxLengthInPixel { get; set; }
     double MaxFrameRate { get; set; }
+    BitrateDirective MaxBitRate { get; set; }          // BuiltInConverterのみ（ffmpegでは無視される）
     int CRF { get; set; }               // ffmpegのみ (BuiltInConverterでは無視される）
 
     Task<IAnalysis?> AnalyzeAsync(string inPath);

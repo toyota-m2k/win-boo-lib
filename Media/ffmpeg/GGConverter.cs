@@ -14,7 +14,7 @@ public class GGConverter : IMediaConverter {
     public UtLog Logger { get; } = MediaProcessor.Logger;
     public int MaxLengthInPixel { get; set; } = GGConfig.MaxLengthInPixel;    // 長辺の最大値
     public double MaxFrameRate { get; set; } = GGConfig.MaxFrameRate;
-    public int MaxBitRate { get; set; } = GGConfig.MaxBitRate; // FFMpeg では使用しない（画質はCRFで指定）
+    public BitrateDirective MaxBitRate { get; set; } = BitrateDirective.Default; // FFMpeg では使用しない（画質はCRFで指定）
     public int CRF { get; set; } = GGConfig.CRF;                         // 圧縮率
     public VideoCodecOption PreferCodec { get; set; } = VideoCodecOption.NoChange;
 
@@ -105,7 +105,7 @@ public class GGConverter : IMediaConverter {
 
         return FFMpegArguments
             .FromFileInput(inPath)
-            .OutputToFile(outPath, overwrite: false, options => {
+            .OutputToFile(outPath, overwrite: true, options => {
                 if (size.HasValue) {
                     options
                     .WithVideoFilters(filter => {
