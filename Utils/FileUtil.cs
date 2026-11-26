@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.UI.Xaml.Controls;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -160,5 +161,11 @@ public static class FileUtil {
         } catch {
             return false;
         }
+    }
+    public static async Task<StorageFile> CreateStorageFile(string path, CreationCollisionOption option= CreationCollisionOption.ReplaceExisting) {
+        var folderPath = Path.GetDirectoryName(path);
+        var fileName = Path.GetFileName(path);
+        var folder = await StorageFolder.GetFolderFromPathAsync(folderPath);
+        return await folder.CreateFileAsync(fileName, CreationCollisionOption.ReplaceExisting);
     }
 }

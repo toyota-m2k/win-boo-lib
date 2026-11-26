@@ -1,6 +1,8 @@
 ﻿using io.github.toyota32k.BooLib.Utils;
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Windows.Foundation;
 using Windows.Media.Editing;
@@ -15,6 +17,7 @@ public class BuiltInConverter : IMediaConverter {
 
     public int MaxLengthInPixel { get; set; } = GGConfig.MaxLengthInPixel;    // 長辺の最大値
     public double MaxFrameRate { get; set; } = GGConfig.MaxFrameRate;
+    public int MaxBitRate { get; set; } = GGConfig.MaxBitRate;
     public int CRF { get; set; } = GGConfig.CRF;                         // 圧縮率 ... ignored in BuiltInConverter
     public VideoCodecOption PreferCodec { get; set; } = VideoCodecOption.NoChange;
 
@@ -72,7 +75,41 @@ public class BuiltInConverter : IMediaConverter {
         }
         return GetCompressEncodingProfile(clip);
     }
+    /// <summary>
+    /// double のフレームレートを分数 (Numerator/Denominator) に変換する。
+    /// 29.97 → 30000/1001, 30 → 30/1, 12.5 → 25/2 など。
+    /// </summary>
+    private static (uint Numerator, uint Denominator) ToFrameRateFraction(double fps) {
+        if (double.IsNaN(fps) || double.IsInfinity(fps) || fps <= 0) {
+            return (30, 1);
+        }
+        const double epsilon = 0.001;
 
+        // 整数フレームレート (24, 30, 60 など)
+        double rounded = Math.Round(fps);
+        if (Math.Abs(fps - rounded) < epsilon) {
+            return ((uint)rounded, 1);
+        }
+
+        // NTSC 系 (23.976, 29.97, 59.94 など) : n*1000/1001
+        double ntscBase = Math.Round(fps * 1001.0 / 1000.0);
+        if (Math.Abs(fps - ntscBase * 1000.0 / 1001.0) < epsilon) {
+            return ((uint)ntscBase * 1000, 1001);
+        }
+
+        // その他 : 分母 1000 で近似して約分
+        uint num = (uint)Math.Round(fps * 1000.0);
+        uint den = 1000;
+        uint gcd = Gcd(num, den);
+        return (num / gcd, den / gcd);
+    }
+
+    private static uint Gcd(uint a, uint b) {
+        while (b != 0) {
+            (a, b) = (b, a % b);
+        }
+        return a == 0 ? 1 : a;
+    }
     private MediaEncodingProfile GetCompressEncodingProfile(MediaClip clip) {
         AudioEncodingProperties? audioProps = null;
         var audioTracks = clip.EmbeddedAudioTracks;
@@ -84,6 +121,10 @@ public class BuiltInConverter : IMediaConverter {
         var prop = clip.GetVideoEncodingProperties();
         double width = prop.Width, height = prop.Height;
         double numerator = prop.PixelAspectRatio.Numerator, denominator = prop.PixelAspectRatio.Denominator;
+        // PixelAspectRatio の考慮
+        if ((numerator != 1 || denominator != 1) && numerator != 0 && denominator != 0) {
+            width = width * numerator / denominator;
+        }
 
         double maxLength = Math.Max(width, height);
         if (maxLength>MaxLengthInPixel) {
@@ -91,6 +132,7 @@ public class BuiltInConverter : IMediaConverter {
             height = height * MaxLengthInPixel / maxLength;
             maxLength = Math.Max(width, height);
         }
+
         Func<VideoEncodingQuality,MediaEncodingProfile> ProfileCreator;
 
         if (PreferCodec == VideoCodecOption.NoChange) {
@@ -101,36 +143,34 @@ public class BuiltInConverter : IMediaConverter {
         }
 
         MediaEncodingProfile profile;
-        uint MaxBitrate = 2_000_000;
-        if (maxLength<720) {
+        if (maxLength < 720) {
             profile = ProfileCreator(VideoEncodingQuality.Ntsc);
-            MaxBitrate = 800_000;
-        } else if (maxLength<1280) {
-            profile = ProfileCreator(VideoEncodingQuality.HD720p);
-            MaxBitrate = 2_000_000;
-        } else if (maxLength<1920) {
-            profile = ProfileCreator(VideoEncodingQuality.HD1080p);
-            MaxBitrate = 3_000_000;
         }
-        else if (maxLength<3840) {
+        else if (maxLength < 1280) {
+            profile = ProfileCreator(VideoEncodingQuality.HD720p);
+        }
+        else if (maxLength < 1920) {
+            profile = ProfileCreator(VideoEncodingQuality.HD1080p);
+        }
+        else if (maxLength < 3840) {
             profile = ProfileCreator(VideoEncodingQuality.Uhd2160p);
-            MaxBitrate = 4_000_000;
         }
         else {
             profile = ProfileCreator(VideoEncodingQuality.Uhd4320p);
-            MaxBitrate = 4_000_000;
         }
+        uint w = (uint)Math.Round(width);
+        uint h = (uint)Math.Round(height);
+        profile.Video.Width = w - (w % 4);       // widthは4の倍数でなければならない
+        profile.Video.Height = h - (h % 4);      // heightは2の倍数でないとエラーになるっぽい。   
 
-        profile.Video.Width = (uint)Math.Round(width);
-        profile.Video.Height = (uint)Math.Round(height);
-
-        profile.Video.Bitrate = prop.Bitrate > 0 ? Math.Min(prop.Bitrate, MaxBitrate) : MaxBitrate;
-        if ((prop.FrameRate.Numerator/prop.FrameRate.Denominator)< 30) {
+        profile.Video.Bitrate = prop.Bitrate > 0 ? Math.Min(prop.Bitrate, (uint)MaxBitRate) : (uint)MaxBitRate;
+        if ((prop.FrameRate.Numerator/prop.FrameRate.Denominator)< MaxFrameRate) {
             profile.Video.FrameRate.Numerator = prop.FrameRate.Numerator;
             profile.Video.FrameRate.Denominator = prop.FrameRate.Denominator;
         } else {
-            profile.Video.FrameRate.Numerator = 30;
-            profile.Video.FrameRate.Denominator = 1;
+            var (num, den) = ToFrameRateFraction(MaxFrameRate);
+            profile.Video.FrameRate.Numerator = num;
+            profile.Video.FrameRate.Denominator = den;
         }
 
         if (audioProps != null) {
@@ -148,12 +188,14 @@ public class BuiltInConverter : IMediaConverter {
     public async Task<IConvertResult> CompressAsync(
         string inPath, 
         string outPath, 
-        Progress progress, 
+        Progress progress,
+        CancellationToken? cancellationToken = null,
         IAnalysis? inputInfo = null) {
         var before = inputInfo ?? await AnalyzeAsync(inPath) ?? Analysis.Empty;
         try {
+            cancellationToken?.Register(Cancel);
             var inFile = await StorageFile.GetFileFromPathAsync(inPath);
-            var outFile = await StorageFile.GetFileFromPathAsync(outPath);
+            var outFile = await FileUtil.CreateStorageFile(outPath);
             var clip = await MediaClip.CreateFromFileAsync(inFile);
             var duration = clip.OriginalDuration;
             progress.UpdateProcess(Progress.Id.COMPRESSING, duration);
@@ -184,16 +226,18 @@ public class BuiltInConverter : IMediaConverter {
         PlayRange range,
         ExtractOption option,
         Progress progress,
+        CancellationToken? cancellationToken = null,
         IAnalysis? inputInfo=null) {
         var before = inputInfo ?? await AnalyzeAsync(inPath) ?? Analysis.Empty;
         try {
+            cancellationToken?.Register(Cancel);
             var inFile = await StorageFile.GetFileFromPathAsync(inPath);
-            var outFile = await StorageFile.GetFileFromPathAsync(outPath);
+            var outFile = await FileUtil.CreateStorageFile(outPath);
             var clip = await MediaClip.CreateFromFileAsync(inFile);
             clip.TrimTimeFromStart = range.StartAsTimeSpan;
-            clip.TrimTimeFromEnd = range.TrueEndAsTimeSpan((ulong)Math.Round(clip.OriginalDuration.TotalMilliseconds));
-            var duration = clip.TrimTimeFromEnd - clip.TrimTimeFromStart;
-            if (progress.TotalDuration.Ticks==0) {
+            clip.TrimTimeFromEnd = clip.OriginalDuration - range.TrueEndAsTimeSpan(clip.OriginalDuration);
+            var duration = range.TrueEndAsTimeSpan(clip.OriginalDuration) - clip.TrimTimeFromStart;
+            if (progress.TotalDuration == TimeSpan.Zero) {
                 progress.UpdateProcess(Progress.Id.EXTRACTING, duration);
             }
 
@@ -221,13 +265,17 @@ public class BuiltInConverter : IMediaConverter {
     }
 
     public async Task<IConvertResult> CombineAsync(
-        List<string> files, string outPath, 
+        List<string> files, 
+        string outPath, 
         bool compress, 
-        Progress progress) {
+        Progress progress,
+        CancellationToken? cancellationToken = null
+        ) {
         if (files.IsEmpty()) {
             return ConvertResult.Error(new ArgumentException("no input file"), Analysis.Empty);
         }
         try {
+            cancellationToken?.Register(Cancel);
             var composition = new MediaComposition();
             TimeSpan duration = new TimeSpan();
             foreach (var file in files) {
@@ -236,7 +284,7 @@ public class BuiltInConverter : IMediaConverter {
                 duration += clip.OriginalDuration;
             }
             progress.UpdateProcess(Progress.Id.COMBINING, duration);
-            var outFile = await StorageFile.GetFileFromPathAsync(outPath);
+            var outFile = await FileUtil.CreateStorageFile(outPath);
             mTrimmingTask = composition.RenderToFileAsync(outFile, MediaTrimmingPreference.Fast, GetCompressEncodingProfile(composition.Clips[0]));
             mTrimmingTask.Progress = async (ai, pi) => {
                 progress.UpdateDuration(TimeSpan.FromMilliseconds(duration.TotalMicroseconds * pi / 100));

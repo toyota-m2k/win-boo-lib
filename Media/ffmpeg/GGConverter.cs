@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace io.github.toyota32k.BooLib.Media;
@@ -13,6 +14,7 @@ public class GGConverter : IMediaConverter {
     public UtLog Logger { get; } = MediaProcessor.Logger;
     public int MaxLengthInPixel { get; set; } = GGConfig.MaxLengthInPixel;    // 長辺の最大値
     public double MaxFrameRate { get; set; } = GGConfig.MaxFrameRate;
+    public int MaxBitRate { get; set; } = GGConfig.MaxBitRate; // FFMpeg では使用しない（画質はCRFで指定）
     public int CRF { get; set; } = GGConfig.CRF;                         // 圧縮率
     public VideoCodecOption PreferCodec { get; set; } = VideoCodecOption.NoChange;
 
@@ -137,15 +139,17 @@ public class GGConverter : IMediaConverter {
     }
 
     public async Task<IConvertResult> CompressAsync(
-        string inPath,                  // 入力ファイル
-        string outPath,                 // 出力ファイル
-        Progress progress,           // 進捗コールバック
-        IAnalysis? inputInfo = null) {  // 入力ファイル情報 (optional)
+        string inPath,                                  // 入力ファイル
+        string outPath,                                 // 出力ファイル
+        Progress progress,                              // 進捗コールバック
+        CancellationToken? cancellationToken = null,    // キャンセル用トークン
+        IAnalysis? inputInfo = null) {                  // 入力ファイル情報 (optional)
         GGConfig.Configure();
         if (inputInfo == null) {
             inputInfo = await GGAnalyzer.AnalyzeAsync(inPath);
         }
         try {
+            cancellationToken?.Register(Cancel);
             await CompressArguments(inPath, outPath, progress, inputInfo)
                 .CancellableThrough(out mCancelAction)
                 .ProcessAsynchronously();
@@ -164,7 +168,7 @@ public class GGConverter : IMediaConverter {
     #region Extraction
 
     private FFMpegArgumentProcessor ExtractArguments(string inPath, string outPath, PlayRange range, ExtractOption extractOption, Progress progress, IAnalysis inputInfo) {
-        if (progress.TotalDuration.Ticks==0) {
+        if (progress.TotalDuration==TimeSpan.Zero) {
             progress.UpdateProcess(Progress.Id.SPLITTING, inputInfo.Duration);
         }
         var initial = progress.CurrentDuration;
@@ -219,16 +223,18 @@ public class GGConverter : IMediaConverter {
     }
 
     public async Task<IConvertResult> ExtractAsync(
-        string inPath,                      // 入力ファイル
-        string outPath,                     // 出力ファイル
-        PlayRange range,                    // 抽出範囲
-        ExtractOption extractOption,        // 抽出オプション（QUICK/ACCURATE/ACCURATE_COMPRESS）
-        Progress progress,               // 進捗通知用コールバック
-        IAnalysis? inputInfo = null) {      // 入力ファイルの解析情報 (optional)
+        string inPath,                                  // 入力ファイル
+        string outPath,                                 // 出力ファイル
+        PlayRange range,                                // 抽出範囲
+        ExtractOption extractOption,                    // 抽出オプション（QUICK/ACCURATE/ACCURATE_COMPRESS）
+        Progress progress,                              // 進捗通知用コールバック
+        CancellationToken? cancellationToken = null,    // キャンセル用トークン
+        IAnalysis? inputInfo = null) {                  // 入力ファイルの解析情報 (optional)
         if (inputInfo == null) {
             inputInfo = GGAnalyzer.Analyze(inPath);
         }
         try {
+            cancellationToken?.Register(Cancel);
             await ExtractArguments(inPath, outPath, range, extractOption, progress, inputInfo)
                 .CancellableThrough(out mCancelAction)
                 .ProcessAsynchronously();
@@ -285,8 +291,15 @@ public class GGConverter : IMediaConverter {
             });
     }
 
-    public async Task<IConvertResult> CombineAsync(List<string> files, string outPath, bool compress, Progress progress) {
+    public async Task<IConvertResult> CombineAsync(
+        List<string> files,                         // 入力ファイルリスト
+        string outPath,                             // 出力ファイル
+        bool compress,                              // 圧縮するかどうか
+        Progress progress,                          // 進捗通知用コールバック
+        CancellationToken? cancellationToken = null // キャンセル用トークン
+        ) {
         try {
+            cancellationToken?.Register(Cancel);
             var totalDuration = new TimeSpan();
             foreach (var file in files) {
                 totalDuration += await ConvUtil.GetDurationAsync(file);

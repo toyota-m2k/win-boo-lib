@@ -16,13 +16,13 @@ public class Progress {
     }
 
     public Id ProcessId { get; private set; } = Id.NONE; // 現在の処理内容
-    public double PercentOfTime => TotalDuration.Ticks > 0 ? Math.Clamp( (double)CurrentDuration.Ticks * 100.0 / (double)TotalDuration.Ticks, 0, 100) : 0;
+    public double PercentOfTime => TotalDuration > TimeSpan.Zero ? Math.Clamp( (double)CurrentDuration.Ticks * 100.0 / (double)TotalDuration.Ticks, 0, 100) : 0;
     public double PercentOfCount => TotalCount > 0 ? Math.Clamp((double)CurrentCount * 100.0 / (double)TotalCount, 0, 100) : 0;
 
     public int TotalCount { get; private set; } = 1;    // 総処理数
     public int CurrentCount { get; private set; } = 0;
 
-    private static TimeSpan empty = new TimeSpan(0);
+    private static TimeSpan empty = TimeSpan.Zero;  
     public TimeSpan TotalDuration { get; private set; } = empty;
     public TimeSpan CurrentDuration { get; private set; } = empty;
 

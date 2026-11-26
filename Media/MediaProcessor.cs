@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using static io.github.toyota32k.BooLib.Media.builtin.FastStart;
 
@@ -12,8 +13,14 @@ namespace io.github.toyota32k.BooLib.Media;
 
 public class MediaProcessor: IMediaConverter {
     public static UtLog Logger = new UtLog("MPrc");
-    public IMediaConverter Converter { get; } = GGConfig.UseFFMpeg ? new GGConverter() : new BuiltInConverter();
+    public IMediaConverter Converter { get; } // = GGConfig.UseFFMpeg ? new GGConverter() : new BuiltInConverter();
     public bool TempFileInSameDir { get; set; } = true;
+
+    public static MediaProcessor SharedInstance { get; } = new MediaProcessor(GGConfig.UseFFMpeg);
+
+    public MediaProcessor(bool useFFMpeg) {
+        Converter = GGConfig.UseFFMpeg ? new GGConverter() : new BuiltInConverter();
+    }
 
     #region IMediaConverter Properties
 
@@ -112,20 +119,20 @@ public class MediaProcessor: IMediaConverter {
     }
 
 
-    public Task<IConvertResult> CompressAsync(string inPath, string outPath, Progress progress, IAnalysis? inputInfo = null) {
+    public Task<IConvertResult> CompressAsync(string inPath, string outPath, Progress progress, CancellationToken? cancellationToken = null, IAnalysis? inputInfo = null) {
         return WithFastStart(outPath, (dstPath) => {
-            return Converter.CompressAsync(inPath, dstPath, progress, inputInfo);
+            return Converter.CompressAsync(inPath, dstPath, progress, cancellationToken, inputInfo);
         });
     }
-    public Task<IConvertResult> ExtractAsync(string inPath, string outPath, PlayRange range, ExtractOption option, Progress progress, IAnalysis? inputInfo = null) {
+    public Task<IConvertResult> ExtractAsync(string inPath, string outPath, PlayRange range, ExtractOption option, Progress progress, CancellationToken? cancellationToken = null, IAnalysis? inputInfo = null) {
         return WithFastStart(outPath, (dstPath) => {
-            return Converter.ExtractAsync(outPath, dstPath, range, option, progress, inputInfo);
+            return Converter.ExtractAsync(outPath, dstPath, range, option, progress, cancellationToken, inputInfo);
         });
     }
 
-    public Task<IConvertResult> CombineAsync(List<string> files, string outPath, bool compress, Progress progress) {
+    public Task<IConvertResult> CombineAsync(List<string> files, string outPath, bool compress, Progress progress, CancellationToken? cancellationToken = null) {
         return WithFastStart(outPath, (dstPath) => {
-            return Converter.CombineAsync(files, dstPath, compress, progress);
+            return Converter.CombineAsync(files, dstPath, compress, progress, cancellationToken);
         });
     }
 
@@ -134,11 +141,12 @@ public class MediaProcessor: IMediaConverter {
     #region Combinative Processing
 
     public async Task<List<IConvertResult>?> SplitAsync(
-        string inPath,                      // 入力ファイル
-        List<string> outPaths,               // 出力ファイル
-        List<PlayRange> ranges,             // 有効再生範囲の配列
-        Progress progress,                  // 進捗コールバック
-        IAnalysis? inputInfo = null) {      // 入力ファイル情報（optional)
+        string inPath,                                  // 入力ファイル
+        List<string> outPaths,                          // 出力ファイル
+        List<PlayRange> ranges,                         // 有効再生範囲の配列
+        Progress progress,                              // 進捗コールバック
+        CancellationToken cancellationToken,            // キャンセル用トークン
+        IAnalysis? inputInfo = null) {                  // 入力ファイル情報（optional)
         if (ranges.Count!=outPaths.Count) {
             throw new ArgumentException("output file count mismatch");
         }
@@ -147,7 +155,7 @@ public class MediaProcessor: IMediaConverter {
             inputInfo = await AnalyzeAsync(inPath) ?? Analysis.Empty;
         }
         if (ranges.Count == 1) {
-            var r = await ExtractAsync(inPath, outPaths[0], ranges[0], ExtractOption.ACCURATE_COMPRESS, progress, inputInfo);
+            var r = await ExtractAsync(inPath, outPaths[0], ranges[0], ExtractOption.ACCURATE_COMPRESS, progress, cancellationToken, inputInfo);
             return [r];
         }
         var totalDuration = TimeSpan.FromMilliseconds(ranges.Aggregate((ulong)0, (sum, range) => sum + range.TrueSpan(inputInfo.Duration)));
@@ -158,18 +166,19 @@ public class MediaProcessor: IMediaConverter {
         for (int i = 0; i < ranges.Count; i++) {
             progress.UpdateCount(i + 1);
             var range = ranges[i];
-            var r = await ExtractAsync(inPath, outPaths[i], range, ExtractOption.ACCURATE_COMPRESS, progress, inputInfo);
+            var r = await ExtractAsync(inPath, outPaths[i], range, ExtractOption.ACCURATE_COMPRESS, progress, cancellationToken, inputInfo);
             results[i] = r;
         }
         return results;
     }
 
     public async Task<IConvertResult> TrimmingAsync(
-        string inPath,                      // 入力ファイル
-        string outPath,                     // 出力ファイル
-        List<PlayRange> ranges,             // 有効再生範囲の配列
-        Progress progress,                  // 進捗コールバック
-        IAnalysis? inputInfo = null) {      // 入力ファイル情報（optional)
+        string inPath,                                  // 入力ファイル
+        string outPath,                                 // 出力ファイル
+        List<PlayRange> ranges,                         // 有効再生範囲の配列
+        Progress progress,                              // 進捗コールバック
+        CancellationToken cancellationToken,            // キャンセル用トークン
+        IAnalysis? inputInfo = null) {                  // 入力ファイル情報（optional)
         if (ranges.Count == 0) {
             return ConvertResult.Error(new Exception("No range specified"), inputInfo??Analysis.Empty);
         }
@@ -178,7 +187,7 @@ public class MediaProcessor: IMediaConverter {
             inputInfo = await AnalyzeAsync(inPath) ?? Analysis.Empty;
         }
         if (ranges.Count == 1) {
-            return await ExtractAsync(inPath, outPath, ranges[0], ExtractOption.ACCURATE_COMPRESS, progress, inputInfo);
+            return await ExtractAsync(inPath, outPath, ranges[0], ExtractOption.ACCURATE_COMPRESS, progress, cancellationToken, inputInfo);
         }
 
         var totalDuration = TimeSpan.FromMilliseconds(ranges.Aggregate((ulong)0, (sum, range) => sum + range.TrueSpan(inputInfo.Duration)));
@@ -187,18 +196,24 @@ public class MediaProcessor: IMediaConverter {
             // PlayRange毎にファイルを分割
             progress.Reset(Progress.Id.SPLITTING, totalDuration, ranges.Count);
             for (int i = 0; i < ranges.Count; i++) {
+                if (cancellationToken.IsCancellationRequested) {
+                    throw new OperationCanceledException();
+                }
                 progress.UpdateCount(i+1);
                 var tempPath = WorkFile.CreateTempFile(TempFileInSameDir, outPath, $"-({i})");
                 tempFiles.Add(tempPath);
                 var range = ranges[i];
-                if (!(await Converter.ExtractAsync(inPath, tempPath.Path, range, ExtractOption.QUICK, progress, inputInfo)).Result) {
+                if (!(await Converter.ExtractAsync(inPath, tempPath.Path, range, ExtractOption.QUICK, progress, cancellationToken, inputInfo)).Result) {
                     throw new Exception($"Failed to split {i}");
                 }
             }
 
             // 分割したファイルを結合
             progress.Reset(Progress.Id.COMBINING, totalDuration, 0);
-            var combineResult = await CombineAsync(tempFiles.Disposables.Select(it=>((WorkFile)it).Path).ToList(), outPath, true, progress);
+            if (cancellationToken.IsCancellationRequested) {
+                throw new OperationCanceledException();
+            }
+            var combineResult = await CombineAsync(tempFiles.Disposables.Select(it=>((WorkFile)it).Path).ToList(), outPath, true, progress, cancellationToken);
             if (!combineResult.Result) {
                 throw new Exception("Failed to combine files.");
             }
@@ -215,5 +230,6 @@ public class MediaProcessor: IMediaConverter {
     }
 
     #endregion
+
 
 }

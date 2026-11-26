@@ -13,7 +13,8 @@ public static class GGConfig {
     public static int MaxLengthInPixel { get; private set; } = DEFAULT_MAX_LENGTH /*HD*/; // 1920 FHD;
     public static double MaxFrameRate { get; private set; } = DEFAULT_MAX_FPS;
     public static int CRF { get; private set; } = 23;
-    
+    public static int MaxBitRate { get; private set; } = 2_000_000;
+
     public static VideoCodecOption OutputVideoCodec { get; set; } = VideoCodecOption.NoChange;
 
     /**
