@@ -205,7 +205,7 @@ public class MediaProcessor: IMediaConverter {
                     throw new OperationCanceledException();
                 }
                 progress.UpdateCount(i+1);
-                var tempPath = WorkFile.CreateTempFile(TempFileInSameDir, outPath, $"-({i})");
+                var tempPath = WorkFile.CreateTempFile(false, outPath, $"-({i})");
                 tempFiles.Add(tempPath);
                 var range = ranges[i];
                 if (!(await Converter.ExtractAsync(inPath, tempPath.Path, range, ExtractOption.QUICK, progress, cancellationToken, inputInfo)).Result) {

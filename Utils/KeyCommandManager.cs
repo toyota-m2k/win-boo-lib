@@ -149,7 +149,7 @@ public class KeyCommandManager {
 
     public KeyCommandManager() {
         CommandFlow = ActiveKey.CombineLatest(Ctrl, Shift, (k, c, s) => {
-            Debug.WriteLine($"key changed:{k} ctrl={c} shift={s}");
+            Logger.Debug($"key changed:{k} ctrl={c} shift={s}");
             if (c && s) {
                 return ControlShiftKeyCommands.GetValue(k, UTCommand.NOP);
             }
@@ -172,10 +172,11 @@ public class KeyCommandManager {
     /**
      * コマンドの登録
      */
-    public void RegisterCommand(params UTCommand[] commands) {
+    public KeyCommandManager RegisterCommand(params UTCommand[] commands) {
         foreach (var cmd in commands) {
             CommandMap[cmd.ID] = cmd;
         }
+        return this;
     }
 
     public UTCommand? CommandOf(string name) {
@@ -304,36 +305,41 @@ public class KeyCommandManager {
     }
 
     private void Down(VirtualKey key) {
-        Debug.WriteLine($"KeyDown: {key}");
-        if (key == VirtualKey.LeftControl || key == VirtualKey.RightControl) {
-            Ctrl.Value = true;
-            //LoggerEx.debug($"Ctrl=true");
+        Logger.Debug($"KeyDown: {key}");
+        switch (key) {
+            case VirtualKey.Control:
+            case VirtualKey.LeftControl:
+            case VirtualKey.RightControl:
+                Ctrl.Value = true;
+                break;
+            case VirtualKey.Shift:
+            case VirtualKey.LeftShift:
+            case VirtualKey.RightShift:
+                Shift.Value = true;
+                break;
+            default:
+                ActiveKey.Value = key;
+                break;
         }
-        else if (key == VirtualKey.LeftShift || key == VirtualKey.RightShift) {
-            Shift.Value = true;
-            //LoggerEx.debug($"Shift=true");
-        }
-        else {
-            //LoggerEx.debug($"{ActiveKey.Value} --> {key}");
-            ActiveKey.Value = key;
-        }
-        //LoggerEx.debug($"Ctrl={Ctrl.Value}, Shift={Shift.Value}, {ActiveKey.Value}");
     }
 
     private void Up(VirtualKey key) {
-        if (key == VirtualKey.LeftControl || key == VirtualKey.RightControl) {
-            Ctrl.Value = false;
-            //LoggerEx.debug($"Ctrl=false");
+        Logger.Debug($"KeyUp: {key}");
+        switch (key) {
+            case VirtualKey.Control:
+            case VirtualKey.LeftControl:
+            case VirtualKey.RightControl:
+                Ctrl.Value = false;
+                break;
+            case VirtualKey.Shift:
+            case VirtualKey.LeftShift:
+            case VirtualKey.RightShift:
+                Shift.Value = false;
+                break;
+            default:
+                ActiveKey.Value = VirtualKey.None;
+                break;
         }
-        if (key == VirtualKey.LeftShift || key == VirtualKey.RightShift) {
-            Shift.Value = false;
-            //LoggerEx.debug($"Shift=false");
-        }
-        else if (key == ActiveKey.Value) {
-            ActiveKey.Value = VirtualKey.None;
-            //LoggerEx.debug($"{key} --> None");
-        }
-        //LoggerEx.debug($"Ctrl={Ctrl.Value}, Shift={Shift.Value}, {ActiveKey.Value}");
     }
 
     #endregion
