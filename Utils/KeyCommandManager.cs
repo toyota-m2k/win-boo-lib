@@ -134,12 +134,23 @@ public class KeyCommandManager {
     private Dictionary<VirtualKey, UTCommand> ShiftKeyCommands = new Dictionary<VirtualKey, UTCommand>();
     private Dictionary<VirtualKey, UTCommand> ControlShiftKeyCommands = new Dictionary<VirtualKey, UTCommand>();
 
-    private ReactiveProperty<VirtualKey> ActiveKey { get; } = new ReactiveProperty<VirtualKey>(VirtualKey.None, ReactivePropertyMode.None);
-    private ReactiveProperty<bool> Ctrl { get; } = new ReactiveProperty<bool>(false, ReactivePropertyMode.None);
-    private ReactiveProperty<bool> Shift { get; } = new ReactiveProperty<bool>(false, ReactivePropertyMode.None);
+    //private ReactiveProperty<VirtualKey> ActiveKey { get; } = new ReactiveProperty<VirtualKey>(VirtualKey.None, ReactivePropertyMode.None);
+    //private ReactiveProperty<bool> Ctrl { get; } = new ReactiveProperty<bool>(false, ReactivePropertyMode.None);
+    //private ReactiveProperty<bool> Shift { get; } = new ReactiveProperty<bool>(false, ReactivePropertyMode.None);
+    private VirtualKey ActiveKey {
+        get;
+        set {
+            if (field != value) {
+                field = value;
+            }
+            Kick();
+        }
+    }
+    private bool Ctrl { get; set; }
+    private bool Shift { get; set; }
     private int RepeatCount = 0;
 
-    private ReadOnlyReactiveProperty<UTCommand> CommandFlow { get; }
+    //private ReadOnlyReactiveProperty<UTCommand> CommandFlow { get; }
     private UTCommand CurrentCommand = UTCommand.NOP;
     private DisposableCollection mDisposer = new DisposableCollection();
 
@@ -148,21 +159,6 @@ public class KeyCommandManager {
     #region Construction
 
     public KeyCommandManager() {
-        CommandFlow = ActiveKey.CombineLatest(Ctrl, Shift, (k, c, s) => {
-            Logger.Debug($"key changed:{k} ctrl={c} shift={s}");
-            if (c && s) {
-                return ControlShiftKeyCommands.GetValue(k, UTCommand.NOP);
-            }
-            else if (c) {
-                return ControlKeyCommands.GetValue(k, UTCommand.NOP);
-            }
-            else if (s) {
-                return ShiftKeyCommands.GetValue(k, UTCommand.NOP);
-            }
-            else {
-                return SingleKeyCommands.GetValue(k, UTCommand.NOP);
-            }
-        }).ToReadOnlyReactiveProperty(UTCommand.NOP, ReactivePropertyMode.None);
     }
 
     #endregion
@@ -236,8 +232,8 @@ public class KeyCommandManager {
                     disposeAction: () => {
                         owner.PreviewKeyDown -= OnKeyDown;
                         owner.PreviewKeyUp -= OnKeyUp;
-                    }),
-                CommandFlow.Subscribe(Execute)
+                    }
+                )
             );
             Enabled = true;
         }
@@ -257,9 +253,9 @@ public class KeyCommandManager {
     }
 
     public void Cancel() {
-        ActiveKey.Value = VirtualKey.None;
-        Ctrl.Value = false;
-        Shift.Value = false;
+        ActiveKey = VirtualKey.None;
+        Ctrl = false;
+        Shift = false;
         CurrentCommand = UTCommand.NOP;
     }
 
@@ -279,6 +275,26 @@ public class KeyCommandManager {
 
     #region Key Event Handlers  (private)
 
+    private void Kick() {
+        var ctrl = Ctrl;
+        var shift = Shift;
+        var key = ActiveKey;
+        UTCommand cmd = UTCommand.NOP;
+        if (key!=VirtualKey.None) {
+            if (ctrl && shift) {
+                cmd = ControlShiftKeyCommands.GetValue(key, UTCommand.NOP);
+            } else if (ctrl) {
+                cmd = ControlKeyCommands.GetValue(key, UTCommand.NOP);
+            } else if (shift) {
+                cmd = ShiftKeyCommands.GetValue(key, UTCommand.NOP);
+            } else {
+                cmd = SingleKeyCommands.GetValue(key, UTCommand.NOP);
+            }
+        }
+        Execute(cmd);
+    }
+
+
     private void Execute(UTCommand nextCommand) {
         if (CurrentCommand.ID != nextCommand.ID) {
             // 新規コマンド
@@ -287,7 +303,8 @@ public class KeyCommandManager {
             CurrentCommand = nextCommand;
         }
         else if (!CurrentCommand.Repeatable) {
-            // 繰り返しコマンド
+            // 前回と同一のコマンド
+            // 繰り返しコマンドでなければ何もしない。
             return;
         }
         //LoggerEx.debug($"{CurrentCommand.Name}");
@@ -310,15 +327,15 @@ public class KeyCommandManager {
             case VirtualKey.Control:
             case VirtualKey.LeftControl:
             case VirtualKey.RightControl:
-                Ctrl.Value = true;
+                Ctrl = true;
                 break;
             case VirtualKey.Shift:
             case VirtualKey.LeftShift:
             case VirtualKey.RightShift:
-                Shift.Value = true;
+                Shift = true;
                 break;
             default:
-                ActiveKey.Value = key;
+                ActiveKey = key;
                 break;
         }
     }
@@ -329,15 +346,15 @@ public class KeyCommandManager {
             case VirtualKey.Control:
             case VirtualKey.LeftControl:
             case VirtualKey.RightControl:
-                Ctrl.Value = false;
+                Ctrl = false;
                 break;
             case VirtualKey.Shift:
             case VirtualKey.LeftShift:
             case VirtualKey.RightShift:
-                Shift.Value = false;
+                Shift = false;
                 break;
             default:
-                ActiveKey.Value = VirtualKey.None;
+                ActiveKey = VirtualKey.None;
                 break;
         }
     }
