@@ -52,6 +52,7 @@ public class BuiltInConverter : IMediaConverter {
             var mediaClip = await MediaClip.CreateFromFileAsync(await StorageFile.GetFileFromPathAsync(inPath));
             return new Analysis(new System.IO.FileInfo(inPath).Length, await GetVideoInfo(mediaClip), await GetAudioInfo(mediaClip), null);
         } catch (Exception e) {
+            Logger.Error(e);
             return null;
         }
     }
