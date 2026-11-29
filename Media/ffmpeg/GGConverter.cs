@@ -32,12 +32,12 @@ public class GGConverter : IMediaConverter {
 
         if (video.Width > video.Height) {
             if (video.Width > MaxLengthInPixel) {
-                return new Size(MaxLengthInPixel, -1);
+                return new Size(MaxLengthInPixel, -2);
             }
         }
         else {
             if (video.Height > MaxLengthInPixel) {
-                return new Size(-1, MaxLengthInPixel);
+                return new Size(-4, MaxLengthInPixel);
             }
         }
         return null;
@@ -48,7 +48,8 @@ public class GGConverter : IMediaConverter {
         if (video.IsEmpty) {
             return 0;
         }
-        if (video.FrameRate > (double)MaxFrameRate) {
+        if (video.FrameRate > (double)MaxFrameRate*1.2) {
+            // MaxFrameRateより20%以上大きければ
             return MaxFrameRate;
         }
         return 0;
@@ -175,14 +176,21 @@ public class GGConverter : IMediaConverter {
         return FFMpegArguments
                 .FromFileInput(inPath, verifyExists: true, (options) => {
                     options.Seek(TimeSpan.FromMilliseconds(range.Start));
+                    //if (range.End != 0 && range.End > range.Start) {
+                    //    options.WithDuration(TimeSpan.FromMilliseconds(range.End - range.Start));
+                    //}
+                })
+                .OutputToFile(outPath, overwrite: true, (options) => {
                     if (range.End != 0 && range.End > range.Start) {
                         options.WithDuration(TimeSpan.FromMilliseconds(range.End - range.Start));
                     }
-                })
-                .OutputToFile(outPath, overwrite: true, (options) => {
+
                     switch (extractOption) {
                         case ExtractOption.QUICK:
-                            options.CopyChannel();
+                            options
+                            .CopyChannel(Channel.Both)
+                            .WithFastStart();
+
                             break;
                         case ExtractOption.ACCURATE_COMPRESS:
                             Size? size = calcVideoSizeForCompress(inputInfo);
@@ -200,9 +208,13 @@ public class GGConverter : IMediaConverter {
                             }
                             options
                             .WithConstantRateFactor(CRF)
-                            .WithFastStart();
+                            .WithFastStart()
+                            .WithSpeedPreset(Speed.Fast)
+                            .CopyChannel(Channel.Audio);
                             break;
                         default:    // ExtractOption.ACCURATE
+                            options.WithSpeedPreset(Speed.Fast);
+                            options.CopyChannel(Channel.Audio);
                             break;
                     }
                     if (extractOption!=ExtractOption.QUICK && PreferCodec != VideoCodecOption.NoChange) {

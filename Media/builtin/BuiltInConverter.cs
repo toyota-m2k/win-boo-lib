@@ -13,7 +13,7 @@ using Windows.Storage;
 namespace io.github.toyota32k.BooLib.Media.builtin; 
 
 public class BuiltInConverter : IMediaConverter {
-    public static UtLog Logger { get; } = new UtLog("BIP");
+    public static UtLog Logger { get; } = new UtLog("BuiltInConverter");
 
     public int MaxLengthInPixel { get; set; } = GGConfig.MaxLengthInPixel;    // 長辺の最大値
     public double MaxFrameRate { get; set; } = GGConfig.MaxFrameRate;
@@ -57,6 +57,13 @@ public class BuiltInConverter : IMediaConverter {
         }
     }
 
+    /**
+     * ffmpeg -c copy をエミュレートする目的で作成したが、
+     * 動きのないところと、動きの多いところが混在している動画（スマホのスクリーン録画で、真っ黒の画面が長時間撮影されたもの、など）
+     * の場合に、fpsが異常に小さい値になっており、その値が採用されて再エンコードされると、カクカク動画ができてしまう。
+     * MediaComposition で -c copy のエミュレートは不可能と判断し、このメソッドは使用しないこととした。
+     * 且つ、GetCompressEncodingProfile()に、最小fps=29 の制限を加えることとする。
+     */
     private MediaEncodingProfile GetCopyEncodingProfile(MediaClip clip) {
         var profile = new MediaEncodingProfile();
         var audioTracks = clip.EmbeddedAudioTracks;
@@ -155,7 +162,7 @@ public class BuiltInConverter : IMediaConverter {
         };
 
         var frameRate = (double)prop.FrameRate.Numerator / (double)prop.FrameRate.Denominator;
-        if ( frameRate < MaxFrameRate) {
+        if ( 29< frameRate && frameRate < MaxFrameRate) {   // 元動画のfpsが29以下の場合、その値は使用しない（カクカク防止）
             profile.Video.FrameRate.Numerator = prop.FrameRate.Numerator;
             profile.Video.FrameRate.Denominator = prop.FrameRate.Denominator;
         }
@@ -245,7 +252,7 @@ public class BuiltInConverter : IMediaConverter {
 
             var composition = new MediaComposition();
             composition.Clips.Add(clip);
-            mTrimmingTask = composition.RenderToFileAsync(outFile, MediaTrimmingPreference.Fast, GetCopyEncodingProfile(clip));
+            mTrimmingTask = composition.RenderToFileAsync(outFile, MediaTrimmingPreference.Fast, GetCompressEncodingProfile(clip));
             mTrimmingTask.Progress = async (ai, pi) => {
                 progress.UpdateDuration(TimeSpan.FromMilliseconds(duration.TotalMilliseconds * pi / 100));
             };

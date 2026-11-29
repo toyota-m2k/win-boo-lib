@@ -13,7 +13,7 @@ using static io.github.toyota32k.BooLib.Media.builtin.FastStart;
 namespace io.github.toyota32k.BooLib.Media;
 
 public class MediaProcessor: IMediaConverter {
-    public static UtLog Logger = new UtLog("MPrc");
+    public static UtLog Logger = new UtLog("MediaProcessor");
     public IMediaConverter Converter { get; } // = GGConfig.UseFFMpeg ? new GGConverter() : new BuiltInConverter();
     public bool TempFileInSameDir { get; set; } = true;
 
@@ -131,7 +131,7 @@ public class MediaProcessor: IMediaConverter {
     }
     public Task<IConvertResult> ExtractAsync(string inPath, string outPath, PlayRange range, ExtractOption option, Progress progress, CancellationToken? cancellationToken = null, IAnalysis? inputInfo = null) {
         return WithFastStart(outPath, (dstPath) => {
-            return Converter.ExtractAsync(outPath, dstPath, range, option, progress, cancellationToken, inputInfo);
+            return Converter.ExtractAsync(inPath, dstPath, range, option, progress, cancellationToken, inputInfo);
         });
     }
 
