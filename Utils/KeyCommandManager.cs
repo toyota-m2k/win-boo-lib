@@ -323,7 +323,7 @@ public class KeyCommandManager {
                 VirtualKey.Down or 
                 VirtualKey.PageDown or 
                 VirtualKey.PageUp),
-            _ => true
+            _ => false
         };
     }
     public Func<KeyRoutedEventArgs, bool> SafeGuard { get; set; } = DefaultSafeGuard;
