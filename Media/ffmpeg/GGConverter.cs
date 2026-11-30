@@ -1,4 +1,5 @@
 ﻿using FFMpegCore;
+using FFMpegCore.Arguments;
 using FFMpegCore.Enums;
 using io.github.toyota32k.BooLib.Utils;
 using System;
@@ -94,6 +95,10 @@ public class GGConverter : IMediaConverter {
 
     #region Compression
 
+    public class SaveMetadataArgument : IArgument {
+        public string Text => "-map_metadata 0 -movflags use_metadata_tags";
+    }
+
     /**
      * 動画ファイル圧縮用Argumentの生成
      */
@@ -128,6 +133,7 @@ public class GGConverter : IMediaConverter {
                 options
                 .WithConstantRateFactor(CRF)
                 .WithFastStart()
+                .WithArgument(new SaveMetadataArgument())
                 ;
             })
             .NotifyOnProgress(s => {
@@ -188,9 +194,7 @@ public class GGConverter : IMediaConverter {
                     switch (extractOption) {
                         case ExtractOption.QUICK:
                             options
-                            .CopyChannel(Channel.Both)
-                            .WithFastStart();
-
+                            .CopyChannel(Channel.Both);
                             break;
                         case ExtractOption.ACCURATE_COMPRESS:
                             Size? size = calcVideoSizeForCompress(inputInfo);
@@ -208,7 +212,6 @@ public class GGConverter : IMediaConverter {
                             }
                             options
                             .WithConstantRateFactor(CRF)
-                            .WithFastStart()
                             .WithSpeedPreset(Speed.Fast)
                             .CopyChannel(Channel.Audio);
                             break;
@@ -217,6 +220,10 @@ public class GGConverter : IMediaConverter {
                             options.CopyChannel(Channel.Audio);
                             break;
                     }
+                    options
+                    .WithArgument(new SaveMetadataArgument())
+                    .WithFastStart();
+                    
                     if (extractOption!=ExtractOption.QUICK && PreferCodec != VideoCodecOption.NoChange) {
                         var vcodec = PreferCodec switch {
                             VideoCodecOption.H265 => VideoCodec.LibX265,
@@ -292,7 +299,10 @@ public class GGConverter : IMediaConverter {
                     if (frameRate > 0) {
                         options.WithFramerate(frameRate);
                     }
-                    options.WithFastStart();
+                    options
+                    .WithFastStart()
+                    .WithArgument(new SaveMetadataArgument());
+
                 }
             })
             .NotifyOnProgress((TimeSpan s) => {
