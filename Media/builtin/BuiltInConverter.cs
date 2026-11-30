@@ -163,7 +163,7 @@ public class BuiltInConverter : IMediaConverter {
 
         // 元動画のフレームレート：
         // 元動画のfpsが29以下の場合、その値は使用しない（カクカク防止）
-        var frameRate = Math.Max(29,(double)prop.FrameRate.Numerator / (double)prop.FrameRate.Denominator);
+        var frameRate = Math.Max(26,(double)prop.FrameRate.Numerator / (double)prop.FrameRate.Denominator);
         // 出力動画のフレームレートは、frameRateとMaxFrameRateを超えない値
         // つまり、frameRateは 29でクランプしているが、MaxFrameRateで、これより小さい値が設定された場合は、その設定が優先される。
         frameRate = Math.Min(MaxFrameRate, frameRate);
