@@ -32,9 +32,9 @@ public class Analysis : IAnalysis {
         StringBuilder sb = new StringBuilder();
         sb.Append("Size:     :").Append(Size.ToString("N0", CultureInfo.InvariantCulture)).Append("\r\n");
         sb.Append("Created   :").Append(CreationDate?.ToString("o") ?? "-").Append("\r\n");
-        sb.Append("-------------------r\n");
+        sb.Append("-------------------\r\n");
         sb.Append(Video.ToString());
-        sb.Append("-------------------r\n");
+        sb.Append("-------------------\r\n");
         sb.Append(Audio.ToString());
         return sb.ToString();
     }

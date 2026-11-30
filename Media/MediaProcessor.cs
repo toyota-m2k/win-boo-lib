@@ -17,7 +17,18 @@ public class MediaProcessor: IMediaConverter {
     public IMediaConverter Converter { get; } // = GGConfig.UseFFMpeg ? new GGConverter() : new BuiltInConverter();
     public bool TempFileInSameDir { get; set; } = true;
 
-    public static MediaProcessor SharedInstance { get; } = new MediaProcessor(GGConfig.UseFFMpeg);
+    public static MediaProcessor SharedInstance {
+        get {
+            var ffmpeg = GGConfig.UseFFMpeg;
+            if (field!=null &&
+                (ffmpeg && field.Converter is GGConverter ||
+                !ffmpeg && field.Converter is BuiltInConverter)) {
+                return field;
+            }
+            field = new MediaProcessor(ffmpeg);
+            return field;
+        }
+    }
 
     public MediaProcessor(bool useFFMpeg) {
         Converter = useFFMpeg ? new GGConverter() : new BuiltInConverter();
