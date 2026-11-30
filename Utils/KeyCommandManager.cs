@@ -311,18 +311,27 @@ public class KeyCommandManager {
         CurrentCommand.Invoke(RepeatCount++);
     }
 
-    public static bool DefaultSafeGuard(object element) {
-        if (element is TextBox || element is ComboBox) {
-            return false;
-        }
-        return true;
+    public static bool DefaultSafeGuard(KeyRoutedEventArgs e) {
+        var element = e.OriginalSource;
+        return element switch {
+            TextBox => false,
+            ComboBox => false,
+            Slider => e.Key is not (
+                VirtualKey.Left or 
+                VirtualKey.Right or 
+                VirtualKey.Up or 
+                VirtualKey.Down or 
+                VirtualKey.PageDown or 
+                VirtualKey.PageUp),
+            _ => false
+        };
     }
-    public Func<object, bool> SafeGuard { get; set; } = DefaultSafeGuard;
+    public Func<KeyRoutedEventArgs, bool> SafeGuard { get; set; } = DefaultSafeGuard;
 
 
     private void OnKeyDown(object sender, KeyRoutedEventArgs e) {
         //LoggerEx.debug($"Key={e.Key}, Sys={e.SystemKey}, State={e.KeyStates}, Rep={e.IsRepeat}, Down={e.IsDown}, Up={e.IsUp}, Toggled={e.IsToggled}");
-        if (!SafeGuard(e.OriginalSource)) {
+        if (!SafeGuard(e)) {
             Logger.Debug("key down guarded.");
             return;
         }
@@ -330,7 +339,7 @@ public class KeyCommandManager {
     }
     private void OnKeyUp(object sender, KeyRoutedEventArgs e) {
         //LoggerEx.debug($"Key={e.Key}, Sys={e.SystemKey}, State={e.KeyStates}, Rep={e.IsRepeat}, Down={e.IsDown}, Up={e.IsUp}, Toggled={e.IsToggled}");
-        if (!SafeGuard(e.OriginalSource)) {
+        if (!SafeGuard(e)) {
             Logger.Debug("key down guarded.");
             return;
         }
