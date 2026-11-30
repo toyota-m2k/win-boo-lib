@@ -64,25 +64,25 @@ public class BuiltInConverter : IMediaConverter {
      * MediaComposition で -c copy のエミュレートは不可能と判断し、このメソッドは使用しないこととした。
      * 且つ、GetCompressEncodingProfile()に、最小fps=29 の制限を加えることとする。
      */
-    private MediaEncodingProfile GetCopyEncodingProfile(MediaClip clip) {
-        var profile = new MediaEncodingProfile();
-        var audioTracks = clip.EmbeddedAudioTracks;
-        if (audioTracks != null && audioTracks.Count > 0) {
-            profile.Audio = audioTracks[0].GetAudioEncodingProperties();
-        }
-        var videoProps = clip.GetVideoEncodingProperties();
-        if (videoProps!=null) {
-            profile.Video = videoProps;
-        }
-        return profile;
-    }
+    //private MediaEncodingProfile GetCopyEncodingProfile(MediaClip clip) {
+    //    var profile = new MediaEncodingProfile();
+    //    var audioTracks = clip.EmbeddedAudioTracks;
+    //    if (audioTracks != null && audioTracks.Count > 0) {
+    //        profile.Audio = audioTracks[0].GetAudioEncodingProperties();
+    //    }
+    //    var videoProps = clip.GetVideoEncodingProperties();
+    //    if (videoProps!=null) {
+    //        profile.Video = videoProps;
+    //    }
+    //    return profile;
+    //}
 
-    private MediaEncodingProfile GetMediaEncodingProfile(MediaClip clip, bool compress) {
-        if (!compress) { 
-            return GetCopyEncodingProfile(clip);
-        }
-        return GetCompressEncodingProfile(clip);
-    }
+    //private MediaEncodingProfile GetMediaEncodingProfile(MediaClip clip, bool compress) {
+    //    if (!compress) { 
+    //        return GetCopyEncodingProfile(clip);
+    //    }
+    //    return GetCompressEncodingProfile(clip);
+    //}
     /// <summary>
     /// double のフレームレートを分数 (Numerator/Denominator) に変換する。
     /// 29.97 → 30000/1001, 30 → 30/1, 12.5 → 25/2 など。
@@ -161,17 +161,16 @@ public class BuiltInConverter : IMediaConverter {
             _ => ProfileCreator(VideoEncodingQuality.Uhd4320p)
         };
 
-        var frameRate = (double)prop.FrameRate.Numerator / (double)prop.FrameRate.Denominator;
-        if ( 29< frameRate && frameRate < MaxFrameRate) {   // 元動画のfpsが29以下の場合、その値は使用しない（カクカク防止）
-            profile.Video.FrameRate.Numerator = prop.FrameRate.Numerator;
-            profile.Video.FrameRate.Denominator = prop.FrameRate.Denominator;
-        }
-        else {
-            var (num, den) = ToFrameRateFraction(MaxFrameRate);
-            profile.Video.FrameRate.Numerator = num;
-            profile.Video.FrameRate.Denominator = den;
-            frameRate = MaxFrameRate;
-        }
+        // 元動画のフレームレート：
+        // 元動画のfpsが29以下の場合、その値は使用しない（カクカク防止）
+        var frameRate = Math.Max(29,(double)prop.FrameRate.Numerator / (double)prop.FrameRate.Denominator);
+        // 出力動画のフレームレートは、frameRateとMaxFrameRateを超えない値
+        // つまり、frameRateは 29でクランプしているが、MaxFrameRateで、これより小さい値が設定された場合は、その設定が優先される。
+        frameRate = Math.Min(MaxFrameRate, frameRate);
+
+        var (num, den) = ToFrameRateFraction(frameRate);
+        profile.Video.FrameRate.Numerator = num;
+        profile.Video.FrameRate.Denominator = den;
 
         profile.Video.Width = w - (w % 4);       // widthは4の倍数でなければならない
         profile.Video.Height = h - (h % 4);      // heightは2の倍数でないとエラーになるっぽい。   
