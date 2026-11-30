@@ -1,12 +1,10 @@
 ﻿using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using Reactive.Bindings;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Reactive.Linq;
-using System.Text;
 using System.Windows.Input;
 using Windows.System;
 
@@ -223,17 +221,19 @@ public class KeyCommandManager {
         if (!Enabled) {
             Logger.Info($"Enabling KeyCommandManager");
             Cancel();
+            KeyEventHandler _keyDownHandler = OnKeyDown;
+            KeyEventHandler _keyUpHandler = OnKeyUp;
+
             mDisposer.Add(
                 GenericDisposable.Create(
-                    prepareAction: () => {
-                        owner.PreviewKeyDown += OnKeyDown;
-                        owner.PreviewKeyUp += OnKeyUp;
-                    },
-                    disposeAction: () => {
-                        owner.PreviewKeyDown -= OnKeyDown;
-                        owner.PreviewKeyUp -= OnKeyUp;
-                    }
-                )
+                prepareAction: () => {
+                    owner.AddHandler(UIElement.PreviewKeyDownEvent, _keyDownHandler, true);
+                    owner.AddHandler(UIElement.PreviewKeyUpEvent, _keyUpHandler, true);
+                },
+                disposeAction: () => {
+                    owner.RemoveHandler(UIElement.PreviewKeyDownEvent, _keyDownHandler);
+                    owner.RemoveHandler(UIElement.PreviewKeyUpEvent, _keyUpHandler);
+                })
             );
             Enabled = true;
         }
@@ -311,13 +311,29 @@ public class KeyCommandManager {
         CurrentCommand.Invoke(RepeatCount++);
     }
 
+    public static bool DefaultSafeGuard(object element) {
+        if (element is TextBox || element is ComboBox) {
+            return false;
+        }
+        return true;
+    }
+    public Func<object, bool> SafeGuard { get; set; } = DefaultSafeGuard;
+
 
     private void OnKeyDown(object sender, KeyRoutedEventArgs e) {
         //LoggerEx.debug($"Key={e.Key}, Sys={e.SystemKey}, State={e.KeyStates}, Rep={e.IsRepeat}, Down={e.IsDown}, Up={e.IsUp}, Toggled={e.IsToggled}");
+        if (!SafeGuard(e.OriginalSource)) {
+            Logger.Debug("key down guarded.");
+            return;
+        }
         Down(e.Key);
     }
     private void OnKeyUp(object sender, KeyRoutedEventArgs e) {
         //LoggerEx.debug($"Key={e.Key}, Sys={e.SystemKey}, State={e.KeyStates}, Rep={e.IsRepeat}, Down={e.IsDown}, Up={e.IsUp}, Toggled={e.IsToggled}");
+        if (!SafeGuard(e.OriginalSource)) {
+            Logger.Debug("key down guarded.");
+            return;
+        }
         Up(e.Key);
     }
 
