@@ -114,6 +114,7 @@ public class VideoInfo : MediaInfo, IVideoInfo {
 }
 
 public interface IAnalysis {
+    string FilePath { get; }
     long Size { get; }
     IVideoInfo Video { get; }
     IAudioInfo Audio { get; }

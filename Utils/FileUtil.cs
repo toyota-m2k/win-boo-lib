@@ -1,6 +1,8 @@
 ﻿using Microsoft.UI.Xaml.Controls;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -10,6 +12,8 @@ using Windows.Storage;
 namespace io.github.toyota32k.BooLib.Utils;
 
 public static class FileUtil {
+    private static readonly UtLog Logger = new UtLog("FileUtil");
+
     public static async Task MoveItemsInFolder(string src, string dst) {
         await Task.Run(async () => {
             if(!Path.Exists(dst)) {
@@ -168,4 +172,26 @@ public static class FileUtil {
         var folder = await StorageFolder.GetFolderFromPathAsync(folderPath);
         return await folder.CreateFileAsync(fileName, CreationCollisionOption.ReplaceExisting);
     }
+
+    public static bool OpenWithAssociatedApp(string filePath) {
+        if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath)) {
+            return false;
+        }
+
+        try {
+            var psi = new ProcessStartInfo {
+                FileName = filePath,
+                UseShellExecute = true, // 関連付けアプリで開くために必須
+                WorkingDirectory = Path.GetDirectoryName(filePath) ?? string.Empty,
+            };
+            using var _ = Process.Start(psi);
+            return true;
+        }
+        catch (Win32Exception ex) {
+            // 関連付けアプリがない場合など
+            Logger.Error(ex, $"Failed to open '{filePath}'");
+            return false;
+        }
+    }
+
 }

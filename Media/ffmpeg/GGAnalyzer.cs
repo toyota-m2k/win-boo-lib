@@ -100,12 +100,12 @@ public static class GGAnalyzer {
         GGConfig.Configure();
         var fi = new FileInfo(path);
         var m = FFProbe.Analyse(path);
-        return new Analysis(fi.Length, VideoInfo.FromProbe(m), AudioInfo.FromProbe(m), ExtractCreationDate(m));
+        return new Analysis(path, fi.Length, VideoInfo.FromProbe(m), AudioInfo.FromProbe(m), ExtractCreationDate(m));
     }
     public static async Task<Analysis> AnalyzeAsync(string path) {
         GGConfig.Configure();
         var fi = new FileInfo(path);
         var m = await FFProbe.AnalyseAsync(path);
-        return new Analysis(fi.Length, VideoInfo.FromProbe(m), AudioInfo.FromProbe(m), ExtractCreationDate(m));
+        return new Analysis(path, fi.Length, VideoInfo.FromProbe(m), AudioInfo.FromProbe(m), ExtractCreationDate(m));
     }
 }

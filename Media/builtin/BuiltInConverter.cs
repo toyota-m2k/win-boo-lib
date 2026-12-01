@@ -50,7 +50,7 @@ public class BuiltInConverter : IMediaConverter {
     public async Task<IAnalysis?> AnalyzeAsync(string inPath) {
         try {
             var mediaClip = await MediaClip.CreateFromFileAsync(await StorageFile.GetFileFromPathAsync(inPath));
-            return new Analysis(new System.IO.FileInfo(inPath).Length, await GetVideoInfo(mediaClip), await GetAudioInfo(mediaClip), null);
+            return new Analysis(inPath, new FileInfo(inPath).Length, await GetVideoInfo(mediaClip), await GetAudioInfo(mediaClip), null);
         } catch (Exception e) {
             Logger.Error(e);
             return null;

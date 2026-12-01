@@ -5,6 +5,7 @@ using System.Text;
 namespace io.github.toyota32k.BooLib.Media;
 
 public class Analysis : IAnalysis {
+    public string FilePath { get; }
     public long Size { get; }
     public IVideoInfo Video { get; }
     public IAudioInfo Audio { get; }
@@ -22,12 +23,14 @@ public class Analysis : IAnalysis {
     }
     public TimeSpan Duration => TimeSpan.FromMilliseconds(DurationMs);
 
-    public Analysis(long size, IVideoInfo video, IAudioInfo audio, DateTimeOffset? creationDate) {
+    public Analysis(string filePath, long size, IVideoInfo video, IAudioInfo audio, DateTimeOffset? creationDate) {
+        FilePath = filePath;
         Size = size;
         Video = video;
         Audio = audio;
         CreationDate = creationDate;
     }
+
     public override string ToString() {
         StringBuilder sb = new StringBuilder();
         sb.Append("Size:     :").Append(Size.ToString("N0", CultureInfo.InvariantCulture)).Append("\r\n");
@@ -38,5 +41,6 @@ public class Analysis : IAnalysis {
         sb.Append(Audio.ToString());
         return sb.ToString();
     }
-    public static IAnalysis Empty => new Analysis(0, VideoInfo.Empty, AudioInfo.Empty, null);
+
+    public static IAnalysis Empty => new Analysis(string.Empty,0, VideoInfo.Empty, AudioInfo.Empty, null);
 }
