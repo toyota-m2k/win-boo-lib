@@ -55,7 +55,10 @@ public class UtLog {
         MyLogger.Output(LogLevel.ERROR, composeMessage(message, memberName, sourceLineNumber));
     }
     public void Error(Exception exception, string message = "", [CallerMemberName] string memberName = "", [CallerLineNumber] int sourceLineNumber = 0) {
-        MyLogger.Output(LogLevel.ERROR, composeMessage(message, memberName, sourceLineNumber));
+        if (!string.IsNullOrWhiteSpace(message)) {
+            MyLogger.Output(LogLevel.ERROR, composeMessage(message, memberName, sourceLineNumber));
+        }
+        MyLogger.Output(LogLevel.ERROR, composeMessage(exception.ToString(), memberName, sourceLineNumber));
     }
     public void Fatal(string message = "", [CallerMemberName] string memberName = "", [CallerLineNumber] int sourceLineNumber = 0) {
         MyLogger.Output(LogLevel.FATAL, composeMessage(message, memberName, sourceLineNumber));
