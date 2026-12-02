@@ -140,7 +140,7 @@ public class GGConverter : IMediaConverter {
                 progress.UpdateDuration(s);
             })
             .Apply(it => {
-                Logger.Info(it.Arguments);
+                Logger.Info("ffmpeg "+ it.Arguments);
             });
 
     }
@@ -237,7 +237,7 @@ public class GGConverter : IMediaConverter {
                     progress.UpdateDuration(initial + ts);
                 })
                 .Apply(it => {
-                    Logger.Info(it.Arguments);
+                    Logger.Info("ffmpeg " + it.Arguments);
                 });
     }
 
@@ -309,7 +309,7 @@ public class GGConverter : IMediaConverter {
                 progress.UpdateDuration(s);
             })
             .Apply(it => {
-                Debug.WriteLine(it.Arguments);
+                Logger.Info("ffmpeg " + it.Arguments);
             });
     }
 

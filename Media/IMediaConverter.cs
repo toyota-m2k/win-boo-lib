@@ -19,8 +19,8 @@ public enum VideoCodecOption {
 public struct BitrateDirective {
     public bool Auto;
     public PresetQuality Quality;
-    public int Bitrate;
-    public BitrateDirective(bool auto, PresetQuality quality, int maxBitrate) {
+    public uint Bitrate;
+    public BitrateDirective(bool auto, PresetQuality quality, uint maxBitrate) {
         Auto = auto;
         Quality = quality;
         Bitrate = maxBitrate;
