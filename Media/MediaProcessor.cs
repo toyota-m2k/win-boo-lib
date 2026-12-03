@@ -13,7 +13,7 @@ using static io.github.toyota32k.BooLib.Media.builtin.FastStart;
 namespace io.github.toyota32k.BooLib.Media;
 
 public class MediaProcessor: IMediaConverter {
-    public static UtLog Logger = new UtLog("MediaProcessor");
+    private static readonly UtLog Logger = new UtLog("MediaProcessor");
     public IMediaConverter Converter { get; } // = GGConfig.UseFFMpeg ? new GGConverter() : new BuiltInConverter();
     public bool TempFileInSameDir { get; set; } = true;
 

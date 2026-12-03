@@ -15,7 +15,7 @@ namespace io.github.toyota32k.BooLib.Utils;
  * Executable: 処理の内容（デリゲートまたは、ReactiveCommand）
  */
 public class UTCommand {
-    public static UtLog Logger = KeyCommandManager.Logger;
+    private static readonly UtLog Logger = KeyCommandManager.Logger;
 
     public int ID { get; private set; }
     public string Name { get; private set; }

@@ -81,7 +81,7 @@ public class Progress {
         var composed = $"{currentText}/{totalText} ({percentText}%)";
 
         //var percent2 = current.Ticks * 100.0 / total.Ticks;
-        //MediaProcessor.Logger.Debug(composed + $"  ({current}/{total}/{percent}/{percent2})");
+        //Logger.Debug(composed + $"  ({current}/{total}/{percent}/{percent2})");
 
 
         return composed;

@@ -23,7 +23,7 @@ public class HttpServer {
 
     //private static readonly ILog log = LogManager.GetLogger(typeof(HttpServer));
     private bool Alive = true;
-    public UtLog Logger;
+    private readonly UtLog Logger = new UtLog("HttpServer");
     /// <summary>true なら HTTPS リスナーとして起動 (cert 必須)。</summary>
     public bool IsSecure { get; }
 
@@ -49,16 +49,15 @@ public class HttpServer {
     //private IReportOutput ReportOutput => mReportOutput?.GetValue();
 
     #region Public Methods
-    public HttpServer(List<Route> routes, UtLog logger)
-        : this(routes, logger, null) {
+    public HttpServer(List<Route> routes)
+        : this(routes, null) {
     }
 
-    public HttpServer(List<Route> routes, UtLog logger, X509Certificate2? certificate) {
+    public HttpServer(List<Route> routes, X509Certificate2? certificate) {
         Processor = (certificate != null)
             ? new SslHttpProcessor(certificate)
             : new HttpProcessor();
         IsSecure = certificate != null;
-        Logger = logger;
 
         foreach (var route in routes) {
             Processor.AddRoute(route);

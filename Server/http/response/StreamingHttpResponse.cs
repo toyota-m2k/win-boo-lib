@@ -14,7 +14,7 @@ public class StreamingHttpResponse : AbstractHttpResponse {
     
     //private byte[]? Buffer = null;
     //private int PartialLength = 0;
-    private UtLog Logger = new UtLog(typeof(StreamingHttpResponse));
+    private readonly UtLog Logger = new UtLog(typeof(StreamingHttpResponse));
 
     /**
      * Range指定をサポートするか？

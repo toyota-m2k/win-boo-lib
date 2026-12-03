@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 namespace io.github.toyota32k.BooLib.Media;
 
 public class GGConverter : IMediaConverter {
-    public UtLog Logger { get; } = MediaProcessor.Logger;
+    private readonly UtLog Logger = new UtLog("GGConverter");
     public int MaxLengthInPixel { get; set; } = GGConfig.MaxLengthInPixel;    // 長辺の最大値
     public double MaxFrameRate { get; set; } = GGConfig.MaxFrameRate;
     public BitrateDirective MaxBitRate { get; set; } = BitrateDirective.Default; // FFMpeg では使用しない（画質はCRFで指定）

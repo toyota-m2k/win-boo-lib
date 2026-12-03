@@ -13,7 +13,7 @@ using Windows.Storage;
 namespace io.github.toyota32k.BooLib.Media.builtin; 
 
 public class BuiltInConverter : IMediaConverter {
-    public static UtLog Logger { get; } = new UtLog("BuiltInConverter");
+    private static readonly UtLog Logger = new UtLog("BuiltInConverter");
 
     public int MaxLengthInPixel { get; set; } = GGConfig.MaxLengthInPixel;    // 長辺の最大値
     public double MaxFrameRate { get; set; } = GGConfig.MaxFrameRate;

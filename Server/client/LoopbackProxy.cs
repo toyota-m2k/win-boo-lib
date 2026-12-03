@@ -16,7 +16,7 @@ namespace io.github.toyota32k.BooLib.Server.client;
  * 実サーバーへ転送する。
  */
 public sealed class LoopbackProxy : IDisposable {
-    public static UtLog Logger = new UtLog("LoopbackProxy");
+    private static readonly UtLog Logger = new UtLog("LoopbackProxy");
 
     private readonly object _lock = new();
     private HttpListener? _listener;

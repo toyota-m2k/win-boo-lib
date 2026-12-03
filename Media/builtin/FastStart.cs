@@ -32,7 +32,7 @@ public class FastStart {
     public INotify? Notify { get; set; } = null;
     public string TaskName { get; set; } = "";
     public bool RemoveFreeAtom { get; set; } = true;         // true: Attempt to remove FREE Atom even if MOOV is at the beginning / false: Only check if MOOV is at the beginning
-    public UtLog Logger { get; set; } = new UtLog("FastStart");
+    private readonly UtLog Logger = new UtLog("FastStart");
 
     #endregion
 

@@ -6,7 +6,7 @@ using Windows.Storage;
 
 namespace io.github.toyota32k.BooLib.Media; 
 public static class ConvUtil {
-    public static UtLog Logger => MediaProcessor.Logger;
+    private static readonly UtLog Logger = new UtLog("ConvUtil");
 
     #region File Meta Info
 

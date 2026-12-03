@@ -84,7 +84,7 @@ public class HttpProcessor {
                     Logger.Debug($"[{id}] Request Accepted.");
 
                     string peerAddress = "";
-                    string? address_port = tcpClient.Client.RemoteEndPoint?.ToString();
+                    string? address_port = tcpClient.Client?.RemoteEndPoint?.ToString();
                     if (address_port != null && address_port.Contains(':')) {
                         peerAddress = address_port.Substring(0, address_port.IndexOf(":"));
                     }

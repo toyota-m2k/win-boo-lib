@@ -14,7 +14,7 @@ namespace io.github.toyota32k.BooLib.Server.client;
  * CustomHttpClient.CreateHttpClientHandler() で Fingerprint 検証を行うスキームが構築できる。
  */
 public class CustomHttpClient : ICustomHttpClient {
-    public static UtLog Logger = new UtLog("CustomHttpClient");
+    private static UtLog Logger = new UtLog("CustomHttpClient");
     private readonly ICustomPeer _peerHost;
     private readonly HttpClient _httpClient;
 
