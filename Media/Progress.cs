@@ -29,6 +29,14 @@ public class Progress {
 
     public event Action<Progress>? OnProgressChanged;
 
+    public void Reset() {
+        ProcessId = Id.NONE;
+        TotalDuration = empty;
+        CurrentDuration = empty;
+        TotalCount = 1;
+        CurrentCount = 0;
+    }
+
     public void Reset(Id processId, TimeSpan totalDuration, int totalCount = 1) {
         ProcessId = processId;
         TotalDuration = totalDuration;

@@ -16,7 +16,7 @@ namespace io.github.toyota32k.BooLib.Media;
 public class GGConverter : IMediaConverter {
     private readonly UtLog Logger = new UtLog("GGConverter");
     public int MaxLengthInPixel { get; set; } = GGConfig.MaxLengthInPixel;    // 長辺の最大値
-    public double MaxFrameRate { get; set; } = GGConfig.MaxFrameRate;
+    public int MaxFrameRate { get; set; } = GGConfig.MaxFrameRate;
     public BitrateDirective MaxBitRate { get; set; } = BitrateDirective.Default; // FFMpeg では使用しない（画質はCRFで指定）
     public int CRF { get; set; } = GGConfig.CRF;                         // 圧縮率
     public VideoCodecOption PreferCodec { get; set; } = VideoCodecOption.NoChange;
@@ -182,6 +182,7 @@ public class GGConverter : IMediaConverter {
             progress.UpdateProcess(Progress.Id.SPLITTING, inputInfo.Duration);
         }
         var initial = progress.CurrentDuration;
+        var vender = GGConfig.FFMpegEncoderVender;
         return FFMpegArguments
                 .FromFileInput(inPath, verifyExists: true, (options) => {
                     options.Seek(TimeSpan.FromMilliseconds(range.Start));

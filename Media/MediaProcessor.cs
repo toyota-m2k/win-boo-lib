@@ -44,7 +44,7 @@ public class MediaProcessor: IMediaConverter {
         get => Converter.MaxLengthInPixel;
         set { Converter.MaxLengthInPixel = value; }
     }
-    public double MaxFrameRate {
+    public int MaxFrameRate {
         get => Converter.MaxFrameRate;
         set { Converter.MaxFrameRate = value; }
     }

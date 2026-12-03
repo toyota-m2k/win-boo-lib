@@ -16,7 +16,7 @@ public class BuiltInConverter : IMediaConverter {
     private static readonly UtLog Logger = new UtLog("BuiltInConverter");
 
     public int MaxLengthInPixel { get; set; } = GGConfig.MaxLengthInPixel;    // 長辺の最大値
-    public double MaxFrameRate { get; set; } = GGConfig.MaxFrameRate;
+    public int MaxFrameRate { get; set; } = GGConfig.MaxFrameRate;
     public BitrateDirective MaxBitRate { get; set; } = BitrateDirective.Default;
     public int CRF { get; set; } = GGConfig.CRF;                         // 圧縮率 ... ignored in BuiltInConverter
     public VideoCodecOption PreferCodec { get; set; } = VideoCodecOption.NoChange;

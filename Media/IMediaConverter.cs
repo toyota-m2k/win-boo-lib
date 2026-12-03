@@ -31,7 +31,7 @@ public struct BitrateDirective {
 public interface IMediaConverter {
     VideoCodecOption PreferCodec { get; set; }
     int MaxLengthInPixel { get; set; }
-    double MaxFrameRate { get; set; }
+    int MaxFrameRate { get; set; }
     BitrateDirective MaxBitRate { get; set; }          // BuiltInConverterのみ（ffmpegでは無視される）
     int CRF { get; set; }               // ffmpegのみ (BuiltInConverterでは無視される）
 
