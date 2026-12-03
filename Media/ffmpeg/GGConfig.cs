@@ -8,7 +8,8 @@ namespace io.github.toyota32k.BooLib.Media;
 public interface IGGConfigSource {
     bool UseFFMpeg { get; }
     string FFMpegPath { get; }
-    EncoderVender FFMpegEncoderVender { get; }
+    //EncoderVender FFMpegEncoderVender { get; }
+    //bool PreferHardwareEncoder { get; }
     int MaxLengthInPixel { get; }
     int MaxFrameRate { get; }
     int CRF { get; }
@@ -24,7 +25,8 @@ public class GGConfig {
 
         public bool UseFFMpeg { get; set; } = false;
         public string FFMpegPath { get; set; } = string.Empty;
-        public EncoderVender FFMpegEncoderVender { get; set; } = EncoderVender.Software;
+        //public EncoderVender FFMpegEncoderVender { get; set; } = EncoderVender.Software;
+        //public bool PreferHardwareEncoder { get; set; } = true;
         public int MaxLengthInPixel { get; set; } = DEFAULT_MAX_LENGTH /*HD*/; // 1920 FHD;
         public int MaxFrameRate { get; set; } = DEFAULT_MAX_FPS;
         public int CRF { get; set; } = 23;
@@ -46,10 +48,14 @@ public class GGConfig {
         get => Source.FFMpegPath;
         set { if (Source is GGConfigDefault d) { d.FFMpegPath = value; } else { throw new InvalidOperationException("Cannot set FFMpegPath on a non-default source."); } }
     }
-    public static EncoderVender FFMpegEncoderVender {
-        get => Source.FFMpegEncoderVender;
-        set { if (Source is GGConfigDefault d) { d.FFMpegEncoderVender = value; } else { throw new InvalidOperationException("Cannot set FFMpegEncoderVender on a non-default source."); } }
-    }
+    //public static EncoderVender FFMpegEncoderVender {
+    //    get => Source.FFMpegEncoderVender;
+    //    set { if (Source is GGConfigDefault d) { d.FFMpegEncoderVender = value; } else { throw new InvalidOperationException("Cannot set FFMpegEncoderVender on a non-default source."); } }
+    //}
+    //public static bool PreferHardwareEncoder {
+    //    get => Source.PreferHardwareEncoder;
+    //    set { if (Source is GGConfigDefault d) { d.PreferHardwareEncoder = value; } else { throw new InvalidOperationException("Cannot set PreferHardwareEncoder on a non-default source."); } }
+    //}
     public static int MaxLengthInPixel {
         get => Source.MaxLengthInPixel;
         set { if (Source is GGConfigDefault d) { d.MaxLengthInPixel = value; } else { throw new InvalidOperationException("Cannot set MaxLengthInPixel on a non-default source."); } }

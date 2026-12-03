@@ -2,12 +2,14 @@
 using FFMpegCore.Arguments;
 using FFMpegCore.Enums;
 using io.github.toyota32k.BooLib.Media.builtin;
+using io.github.toyota32k.BooLib.Media.ffmpeg;
 using io.github.toyota32k.BooLib.Utils;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -101,6 +103,14 @@ public class GGConverter : IMediaConverter {
         public string Text => "-map_metadata 0 -movflags +faststart+use_metadata_tags";
     }
 
+    private SupportedCodec ResolveCodec(VideoCodecOption codec, IAnalysis? inputInfo) {
+        return codec switch {
+            VideoCodecOption.H264 => SupportedCodec.AVC,
+            VideoCodecOption.H265 => SupportedCodec.HEVC,
+            _ => inputInfo?.Video.CodecName.Contains("HEVC", StringComparison.OrdinalIgnoreCase)==true ? SupportedCodec.HEVC : SupportedCodec.AVC
+        };
+    }
+
     /**
      * 動画ファイル圧縮用Argumentの生成
      */
@@ -110,6 +120,8 @@ public class GGConverter : IMediaConverter {
         double frameRate = calcFrameRateForCompress(inputInfo);
         var duration = inputInfo.Duration;
         progress.UpdateProcess(Progress.Id.COMPRESSING, duration);
+        var encoder = GGEncoder.AvailableEncoders.FirstOrDefault(it=>it.Type!=EncoderVender.Software) ?? GGEncoder.Software;
+        var codec = ResolveCodec(PreferCodec, inputInfo);
 
         return FFMpegArguments
             .FromFileInput(inPath)
@@ -125,15 +137,16 @@ public class GGConverter : IMediaConverter {
                     options
                     .WithFramerate(frameRate);
                 }
-                if (PreferCodec!=VideoCodecOption.NoChange) {
-                    var vcodec = PreferCodec switch {
-                        VideoCodecOption.H265 => VideoCodec.LibX265,
-                        _ => VideoCodec.LibX264
-                    };
-                    options.WithVideoCodec(vcodec);
-                }
+                //if (PreferCodec!=VideoCodecOption.NoChange) {
+                //    var vcodec = PreferCodec switch {
+                //        VideoCodecOption.H265 => VideoCodec.LibX265,
+                //        _ => VideoCodec.LibX264
+                //    };
+                //    options.WithVideoCodec(vcodec);
+                //}
                 options
-                .WithConstantRateFactor(CRF)
+                .WithGGEncoder(encoder, codec, CRF)
+                //.WithConstantRateFactor(CRF)
                 //.WithFastStart()      // SaveMetadataArgumentに含まれる
                 .WithArgument(new SaveMetadataArgument())
                 ;
@@ -182,7 +195,8 @@ public class GGConverter : IMediaConverter {
             progress.UpdateProcess(Progress.Id.SPLITTING, inputInfo.Duration);
         }
         var initial = progress.CurrentDuration;
-        var vender = GGConfig.FFMpegEncoderVender;
+        var encoder = GGEncoder.AvailableEncoders.FirstOrDefault(it => it.Type != EncoderVender.Software) ?? GGEncoder.Software;
+        var codec = ResolveCodec(PreferCodec, inputInfo);
         return FFMpegArguments
                 .FromFileInput(inPath, verifyExists: true, (options) => {
                     options.Seek(TimeSpan.FromMilliseconds(range.Start));
@@ -229,11 +243,9 @@ public class GGConverter : IMediaConverter {
                     .WithArgument(new SaveMetadataArgument());
                     
                     if (extractOption!=ExtractOption.QUICK && PreferCodec != VideoCodecOption.NoChange) {
-                        var vcodec = PreferCodec switch {
-                            VideoCodecOption.H265 => VideoCodec.LibX265,
-                            _ => VideoCodec.LibX264
-                        };
-                        options.WithVideoCodec(vcodec);
+                        var encoder = GGEncoder.AvailableEncoders.FirstOrDefault(it => it.Type != EncoderVender.Software) ?? GGEncoder.Software;
+                        var codec = ResolveCodec(PreferCodec, inputInfo);
+                        options.WithGGEncoder(encoder, codec, CRF);
                     }
                 })
                 .NotifyOnProgress(ts => {
@@ -286,11 +298,9 @@ public class GGConverter : IMediaConverter {
                 }
                 else {
                     if (PreferCodec != VideoCodecOption.NoChange) {
-                        var vcodec = PreferCodec switch {
-                            VideoCodecOption.H265 => VideoCodec.LibX265,
-                            _ => VideoCodec.LibX264
-                        };
-                        options.WithVideoCodec(vcodec);
+                        var encoder = GGEncoder.AvailableEncoders.FirstOrDefault(it => it.Type != EncoderVender.Software) ?? GGEncoder.Software;
+                        var codec = ResolveCodec(PreferCodec, null);
+                        options.WithGGEncoder(encoder, codec, CRF);
                     }
                     var inputInfo = GGAnalyzer.Analyze(files[0]);
                     Size? size = calcVideoSizeForCompress(inputInfo);
