@@ -12,6 +12,7 @@ public class Progress {
         EXTRACTING,
         COMBINING,
         COMPRESSING,
+        OPTIMIZING,
         DISPOSING,
     }
 

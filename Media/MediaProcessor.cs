@@ -61,7 +61,7 @@ public class MediaProcessor: IMediaConverter {
 
     #region Internals
 
-    class OutputStreamFactory : IOutputStreamFactory {
+    public class OutputStreamFactory : IOutputStreamFactory {
         private string outPath;
         private Stream? stream = null;
         public OutputStreamFactory(string path) {

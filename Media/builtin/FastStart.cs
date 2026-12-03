@@ -51,7 +51,7 @@ public class FastStart {
     private void VERBOSE(string message) {
         message = FMT(message);
         Notify?.Verbose(message);
-        Logger.Debug(message);
+        //Logger.Debug(message);
     }
     private void ERROR(string message) {
         message = FMT(message);
@@ -69,7 +69,7 @@ public class FastStart {
     private void MESSAGE(string message) {
         message = FMT(message);
         Notify?.Message(message);
-        Logger.Info(message);
+        //Logger.Info(message);
     }
     public bool OutputProgressLog { get; set; } = false;
     private void PROGRESS(long current, long total, string? message) {
