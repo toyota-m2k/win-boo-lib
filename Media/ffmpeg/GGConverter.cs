@@ -1,11 +1,13 @@
 ﻿using FFMpegCore;
 using FFMpegCore.Arguments;
 using FFMpegCore.Enums;
+using io.github.toyota32k.BooLib.Media.builtin;
 using io.github.toyota32k.BooLib.Utils;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -96,7 +98,7 @@ public class GGConverter : IMediaConverter {
     #region Compression
 
     public class SaveMetadataArgument : IArgument {
-        public string Text => "-map_metadata 0 -movflags use_metadata_tags";
+        public string Text => "-map_metadata 0 -movflags +faststart+use_metadata_tags";
     }
 
     /**
@@ -132,7 +134,7 @@ public class GGConverter : IMediaConverter {
                 }
                 options
                 .WithConstantRateFactor(CRF)
-                .WithFastStart()
+                //.WithFastStart()      // SaveMetadataArgumentに含まれる
                 .WithArgument(new SaveMetadataArgument())
                 ;
             })
@@ -160,6 +162,7 @@ public class GGConverter : IMediaConverter {
             await CompressArguments(inPath, outPath, progress, inputInfo)
                 .CancellableThrough(out mCancelAction)
                 .ProcessAsynchronously();
+            //await VerifyOutput(outPath);
             return ConvertResult.Success(inputInfo, await GGAnalyzer.AnalyzeAsync(outPath));
         }
         catch (Exception e) {
@@ -221,8 +224,8 @@ public class GGConverter : IMediaConverter {
                             break;
                     }
                     options
-                    .WithArgument(new SaveMetadataArgument())
-                    .WithFastStart();
+                    //.WithFastStart()  SaveMetadataArgumentに含まれる
+                    .WithArgument(new SaveMetadataArgument());
                     
                     if (extractOption!=ExtractOption.QUICK && PreferCodec != VideoCodecOption.NoChange) {
                         var vcodec = PreferCodec switch {
@@ -257,6 +260,7 @@ public class GGConverter : IMediaConverter {
             await ExtractArguments(inPath, outPath, range, extractOption, progress, inputInfo)
                 .CancellableThrough(out mCancelAction)
                 .ProcessAsynchronously();
+            //await VerifyOutput(outPath);
             return ConvertResult.Success(inputInfo, GGAnalyzer.Analyze(outPath));
         }
         catch (Exception e) {
@@ -300,7 +304,7 @@ public class GGConverter : IMediaConverter {
                         options.WithFramerate(frameRate);
                     }
                     options
-                    .WithFastStart()
+                    //.WithFastStart()  SaveMetadataArgumentに含まれる
                     .WithArgument(new SaveMetadataArgument());
 
                 }
@@ -330,6 +334,7 @@ public class GGConverter : IMediaConverter {
             await CombineArguments(files, outPath, compress, progress, totalDuration)
                 .CancellableThrough(out mCancelAction)
                 .ProcessAsynchronously();
+            //await VerifyOutput(outPath);
             return ConvertResult.Success(Analysis.Empty, GGAnalyzer.Analyze(outPath));
         }
         catch (Exception e) {
@@ -340,6 +345,14 @@ public class GGConverter : IMediaConverter {
             mCancelAction = null;
         }
     }
+
+    //async Task VerifyOutput(string outPath) {
+    //    var fs = new FastStart() { RemoveFreeAtom = false };
+    //    var file = File.OpenRead(outPath);
+    //    if (await fs.Check(file)) {
+    //        Logger.Error("Output file is not optimized for streaming: " + outPath);
+    //    }
+    //}
 
     #endregion
 }
