@@ -18,9 +18,9 @@ public enum EncoderVender {
 public sealed class GGEncoder {
     public EncoderVender Type { get; }
     public string Label { get; }
-    public string HevecName { get; }
+    public string HevcName { get; }
     public string AvcName { get; }
-    public string HevcOption => $"-c:v {HevecName} -tag:v hvc1";
+    public string HevcOption => $"-c:v {HevcName} -tag:v hvc1";
     public string AvcOption => $"-c:v {AvcName}";
     public int MaxCRF { get; }
     public int MinCRF { get; }
@@ -40,7 +40,7 @@ public sealed class GGEncoder {
         Func<int,string> getCrfOption) {
         Type = type;
         Label = label;
-        HevecName = hevcName;
+        HevcName = hevcName;
         AvcName = avcName;
         fnCRFOption = getCrfOption;
         MinCRF = minCRF;
@@ -74,11 +74,13 @@ public sealed class GGEncoder {
     public static List<GGEncoder> AvailableEncoders { 
         get {
             if (field == null) {
-                field = List.Where(it => IsEncoderSupported(it.HevecName)).ToList();
+                field = List.Where(it => IsEncoderSupported(it.HevcName)).ToList();
             }
             return field;
         }
     }
+
+    public static GGEncoder BestEncoder => AvailableEncoders.FirstOrDefault(it => it.Type != EncoderVender.Software) ?? Software;
 
     private static bool IsEncoderSupported(string encoder, int timeoutMs = 5000) {
         if (string.IsNullOrWhiteSpace(encoder)) {

@@ -195,7 +195,7 @@ public class GGConverter : IMediaConverter {
             progress.UpdateProcess(Progress.Id.SPLITTING, inputInfo.Duration);
         }
         var initial = progress.CurrentDuration;
-        var encoder = GGEncoder.AvailableEncoders.FirstOrDefault(it => it.Type != EncoderVender.Software) ?? GGEncoder.Software;
+        var encoder = GGEncoder.BestEncoder;
         var codec = ResolveCodec(PreferCodec, inputInfo);
         return FFMpegArguments
                 .FromFileInput(inPath, verifyExists: true, (options) => {
@@ -243,7 +243,7 @@ public class GGConverter : IMediaConverter {
                     .WithArgument(new SaveMetadataArgument());
                     
                     if (extractOption!=ExtractOption.QUICK && PreferCodec != VideoCodecOption.NoChange) {
-                        var encoder = GGEncoder.AvailableEncoders.FirstOrDefault(it => it.Type != EncoderVender.Software) ?? GGEncoder.Software;
+                        var encoder = GGEncoder.BestEncoder;
                         var codec = ResolveCodec(PreferCodec, inputInfo);
                         options.WithGGEncoder(encoder, codec, CRF);
                     }
@@ -298,7 +298,7 @@ public class GGConverter : IMediaConverter {
                 }
                 else {
                     if (PreferCodec != VideoCodecOption.NoChange) {
-                        var encoder = GGEncoder.AvailableEncoders.FirstOrDefault(it => it.Type != EncoderVender.Software) ?? GGEncoder.Software;
+                        var encoder = GGEncoder.BestEncoder;
                         var codec = ResolveCodec(PreferCodec, null);
                         options.WithGGEncoder(encoder, codec, CRF);
                     }
