@@ -1,4 +1,5 @@
 ﻿using io.github.toyota32k.BooLib.Utils;
+using Microsoft.UI.Xaml.Shapes;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -47,15 +48,37 @@ public class BuiltInConverter : IMediaConverter {
         return AudioInfo.Empty;
     }
 
+    private const string PROP_DATE_ENCODED = "System.Media.DateEncoded";
+    private readonly string[] PROPS_DATE_ENCODED = [PROP_DATE_ENCODED];
+    private async Task<DateTimeOffset?> GetEncodedDate(StorageFile file) {
+        var props = await file.Properties.RetrievePropertiesAsync(PROPS_DATE_ENCODED);
+        if (props.TryGetValue(PROP_DATE_ENCODED, out var v) && v is DateTimeOffset dto) {
+            return dto;
+        } else {
+            return null;
+        }
+    }
+    public async Task SetEncodedDate(StorageFile file, DateTimeOffset date) {
+        try {
+            var props = new Dictionary<string, object> { { PROP_DATE_ENCODED, date } };
+            await file.Properties.SavePropertiesAsync(props);
+        }
+        catch (Exception e) {
+            Logger.Error(e);
+        }
+    }
+
     public async Task<IAnalysis?> AnalyzeAsync(string inPath) {
         try {
-            var mediaClip = await MediaClip.CreateFromFileAsync(await StorageFile.GetFileFromPathAsync(inPath));
-            return new Analysis(inPath, new FileInfo(inPath).Length, await GetVideoInfo(mediaClip), await GetAudioInfo(mediaClip), null);
+            var file = await StorageFile.GetFileFromPathAsync(inPath);
+            var mediaClip = await MediaClip.CreateFromFileAsync(file);
+            return new Analysis(inPath, new FileInfo(inPath).Length, await GetVideoInfo(mediaClip), await GetAudioInfo(mediaClip), await GetEncodedDate(file));
         } catch (Exception e) {
             Logger.Error(e);
             return null;
         }
     }
+
 
     /**
      * ffmpeg -c copy をエミュレートする目的で作成したが、
@@ -187,10 +210,22 @@ public class BuiltInConverter : IMediaConverter {
         return profile;
     }
 
+    
     private IAsyncOperationWithProgress<TranscodeFailureReason, double>? mTrimmingTask;
     public void Cancel() {
         mTrimmingTask?.Cancel();
         mTrimmingTask = null;
+    }
+
+    private async Task SafeSetEncodedDate(string path, DateTimeOffset? date) {
+        try { 
+            if (!date.HasValue) return;
+            var file = await StorageFile.GetFileFromPathAsync(path);
+            await SetEncodedDate(file, date.Value);
+        }
+        catch (Exception e) {
+            Logger.Error(e);
+        }
     }
 
     public async Task<IConvertResult> CompressAsync(
@@ -215,6 +250,7 @@ public class BuiltInConverter : IMediaConverter {
             };
             var r = await mTrimmingTask;
             if (r == TranscodeFailureReason.None) {
+                await SafeSetEncodedDate(outPath, before.CreationDate);
                 var after = await AnalyzeAsync(outPath) ?? Analysis.Empty;
                 return ConvertResult.Success(before, after);
             }
@@ -257,6 +293,7 @@ public class BuiltInConverter : IMediaConverter {
             };
             var r = await mTrimmingTask;
             if (r == TranscodeFailureReason.None) {
+                await SafeSetEncodedDate(outPath, before.CreationDate);
                 var after = await AnalyzeAsync(outPath) ?? Analysis.Empty;
                 return ConvertResult.Success(before, after);
             }
@@ -299,6 +336,8 @@ public class BuiltInConverter : IMediaConverter {
             };
             var r = await mTrimmingTask;
             if (r == TranscodeFailureReason.None) {
+                var before = await AnalyzeAsync(files[0]) ?? Analysis.Empty;
+                await SafeSetEncodedDate(outPath, before.CreationDate);
                 var after = await AnalyzeAsync(outPath) ?? Analysis.Empty;
                 return ConvertResult.Success(Analysis.Empty, after);
             }
