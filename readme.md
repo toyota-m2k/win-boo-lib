@@ -7,6 +7,9 @@ WinUI 3 アプリ向けの共通ライブラリ集です。
 |---|---|---|---|
 | `Utils` | `io.github.toyota32k.BooLib.Utils` | 汎用ユーティリティ | - |
 | `Server` | `io.github.toyota32k.BooLib.Server` | HTTP/HTTPS サーバー、mDNS など | `Utils` |
+| `Media` | `io.github.toyota32k.BooLib.Media` | 動画の変換・編集 | `Utils` |
+
+`Media` の `BuiltInConverter` は、回転指定時に Windows の `MediaTranscoder` で映像を回転します。Windows のメディア処理では、入力形式や B フレーム、AAC のプリミングによって、切り出し位置や音声・映像の同期にわずかな差が生じる場合があります。
 
 ## 動作環境
 

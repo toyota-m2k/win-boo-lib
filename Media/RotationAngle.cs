@@ -73,7 +73,7 @@ public sealed class Rotation {
             RotationAngle.Rotate270 => MediaRotation.Clockwise270Degrees,
             _ => MediaRotation.None
         };
-        transform.ProcessingAlgorithm = Windows.Media.Transcoding.MediaVideoProcessingAlgorithm.MrfCrf444;
+        // transform.ProcessingAlgorithm = Windows.Media.Transcoding.MediaVideoProcessingAlgorithm.MrfCrf444;
         return transform;
     }
     public bool IsZero => Angle == RotationAngle.None;

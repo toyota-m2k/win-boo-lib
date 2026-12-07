@@ -212,10 +212,55 @@ public class BuiltInConverter : IMediaConverter {
     }
 
     
-    private IAsyncOperationWithProgress<TranscodeFailureReason, double>? mTrimmingTask;
+    private IAsyncInfo? mTrimmingTask;
     public void Cancel() {
         mTrimmingTask?.Cancel();
         mTrimmingTask = null;
+    }
+
+    private async Task<TranscodeFailureReason> RenderAsync(
+        MediaComposition composition, StorageFile outFile, MediaEncodingProfile profile,
+        Rotation rotation, TimeSpan duration, Progress progress, CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (rotation.IsZero) {
+            var operation = composition.RenderToFileAsync(outFile, MediaTrimmingPreference.Fast, profile);
+            mTrimmingTask = operation;
+            operation.Progress = (ai, pi) => {
+                progress.UpdateDuration(TimeSpan.FromMilliseconds(duration.TotalMilliseconds * pi / 100));
+            };
+            return await operation.AsTask(cancellationToken);
+        }
+
+        if (rotation.Angle == RotationAngle.Rotate90 || rotation.Angle == RotationAngle.Rotate270) {
+            (profile.Video.Width, profile.Video.Height) = (profile.Video.Height, profile.Video.Width);
+        }
+        profile.Video.PixelAspectRatio.Numerator = 1;
+        profile.Video.PixelAspectRatio.Denominator = 1;
+
+        // Applying this effect to MediaClip can fail during RenderToFileAsync.
+        var effect = rotation.GetTransform() ?? throw new InvalidOperationException("Unable to create the rotation effect.");
+        var transcoder = new MediaTranscoder();
+        transcoder.AddVideoEffect(effect.ActivatableClassId, true, effect.Properties);
+        using var outputStream = await outFile.OpenAsync(FileAccessMode.ReadWrite);
+        cancellationToken.ThrowIfCancellationRequested();
+        var preparation = transcoder.PrepareMediaStreamSourceTranscodeAsync(composition.GenerateMediaStreamSource(), outputStream, profile);
+        mTrimmingTask = preparation;
+        var prepared = await preparation.AsTask(cancellationToken);
+        if (!prepared.CanTranscode) {
+            if (prepared.FailureReason == TranscodeFailureReason.None) {
+                throw new InvalidOperationException("Unable to prepare media transcoding.");
+            }
+            return prepared.FailureReason;
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var transcode = prepared.TranscodeAsync();
+        mTrimmingTask = transcode;
+        transcode.Progress = (ai, pi) => {
+            progress.UpdateDuration(TimeSpan.FromMilliseconds(duration.TotalMilliseconds * pi / 100));
+        };
+        await transcode.AsTask(cancellationToken);
+        return TranscodeFailureReason.None;
     }
 
     private async Task SafeSetEncodedDate(string path, DateTimeOffset? date) {
@@ -237,23 +282,15 @@ public class BuiltInConverter : IMediaConverter {
         IAnalysis? inputInfo = null) {
         var before = inputInfo ?? await AnalyzeAsync(inPath) ?? Analysis.Empty;
         try {
-            cancellationToken?.Register(Cancel);
             var inFile = await StorageFile.GetFileFromPathAsync(inPath);
             var outFile = await FileUtil.CreateStorageFile(outPath);
             var clip = await MediaClip.CreateFromFileAsync(inFile);
             var duration = clip.OriginalDuration;
-            var rotation = Rotation.GetTransform();
-            if (rotation != null) {
-                clip.VideoEffectDefinitions.Add(rotation);
-            }
+            var rotation = Rotation;
             progress.UpdateProcess(Progress.Id.COMPRESSING, duration);
             var composition = new MediaComposition();
             composition.Clips.Add(clip);
-            mTrimmingTask = composition.RenderToFileAsync(outFile, MediaTrimmingPreference.Fast, GetCompressEncodingProfile(clip));
-            mTrimmingTask.Progress = async (ai, pi) => {
-                progress.UpdateDuration(TimeSpan.FromMilliseconds(duration.TotalMilliseconds * pi / 100));
-            };
-            var r = await mTrimmingTask;
+            var r = await RenderAsync(composition, outFile, GetCompressEncodingProfile(clip), rotation, duration, progress, cancellationToken ?? CancellationToken.None);
             if (r == TranscodeFailureReason.None) {
                 await SafeSetEncodedDate(outPath, before.CreationDate);
                 var after = await AnalyzeAsync(outPath) ?? Analysis.Empty;
@@ -279,16 +316,12 @@ public class BuiltInConverter : IMediaConverter {
         IAnalysis? inputInfo=null) {
         var before = inputInfo ?? await AnalyzeAsync(inPath) ?? Analysis.Empty;
         try {
-            cancellationToken?.Register(Cancel);
             var inFile = await StorageFile.GetFileFromPathAsync(inPath);
             var outFile = await FileUtil.CreateStorageFile(outPath);
             var clip = await MediaClip.CreateFromFileAsync(inFile);
             clip.TrimTimeFromStart = range.StartAsTimeSpan;
             clip.TrimTimeFromEnd = clip.OriginalDuration - range.TrueEndAsTimeSpan(clip.OriginalDuration);
-            var rotation = Rotation.GetTransform();
-            if (rotation != null) {
-                clip.VideoEffectDefinitions.Add(rotation);
-            }
+            var rotation = Rotation;
             var duration = range.TrueEndAsTimeSpan(clip.OriginalDuration) - clip.TrimTimeFromStart;
             if (progress.TotalDuration == TimeSpan.Zero) {
                 progress.UpdateProcess(Progress.Id.EXTRACTING, duration);
@@ -296,11 +329,7 @@ public class BuiltInConverter : IMediaConverter {
 
             var composition = new MediaComposition();
             composition.Clips.Add(clip);
-            mTrimmingTask = composition.RenderToFileAsync(outFile, MediaTrimmingPreference.Fast, GetCompressEncodingProfile(clip));
-            mTrimmingTask.Progress = async (ai, pi) => {
-                progress.UpdateDuration(TimeSpan.FromMilliseconds(duration.TotalMilliseconds * pi / 100));
-            };
-            var r = await mTrimmingTask;
+            var r = await RenderAsync(composition, outFile, GetCompressEncodingProfile(clip), rotation, duration, progress, cancellationToken ?? CancellationToken.None);
             if (r == TranscodeFailureReason.None) {
                 await SafeSetEncodedDate(outPath, before.CreationDate);
                 var after = await AnalyzeAsync(outPath) ?? Analysis.Empty;
@@ -329,7 +358,6 @@ public class BuiltInConverter : IMediaConverter {
             return ConvertResult.Error(new ArgumentException("no input file"), Analysis.Empty);
         }
         try {
-            cancellationToken?.Register(Cancel);
             var composition = new MediaComposition();
             TimeSpan duration = new TimeSpan();
             foreach (var file in files) {
@@ -339,11 +367,13 @@ public class BuiltInConverter : IMediaConverter {
             }
             progress.UpdateProcess(Progress.Id.COMBINING, duration);
             var outFile = await FileUtil.CreateStorageFile(outPath);
-            mTrimmingTask = composition.RenderToFileAsync(outFile, MediaTrimmingPreference.Fast, GetCompressEncodingProfile(composition.Clips[0]));
-            mTrimmingTask.Progress = async (ai, pi) => {
-                progress.UpdateDuration(TimeSpan.FromMilliseconds(duration.TotalMilliseconds * pi / 100));
-            };
-            var r = await mTrimmingTask;
+            var profile = GetCompressEncodingProfile(composition.Clips[0]);
+            if (!Rotation.IsZero) {
+                profile.Video.PixelAspectRatio.Numerator = 1;
+                profile.Video.PixelAspectRatio.Denominator = 1;
+            }
+            // ExtractAsync has already rotated segments used by TrimmingAsync.
+            var r = await RenderAsync(composition, outFile, profile, Rotation.RotateZero, duration, progress, cancellationToken ?? CancellationToken.None);
             if (r == TranscodeFailureReason.None) {
                 var before = await AnalyzeAsync(files[0]) ?? Analysis.Empty;
                 await SafeSetEncodedDate(outPath, before.CreationDate);
