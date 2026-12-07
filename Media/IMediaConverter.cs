@@ -6,8 +6,8 @@ namespace io.github.toyota32k.BooLib.Media;
 
 public enum ExtractOption {
     QUICK,              // -c copy
-    ACCURATE,
-    ACCURATE_COMPRESS,  // -crf CRF -vf scale ...
+    TRANSCODE,          // -crf CRF -vf scale ...
+    ACCURATE_COMPRESS,           // -crf CRF -vf scale ... -r frameRate
 }
 
 public enum VideoCodecOption {
@@ -34,6 +34,7 @@ public interface IMediaConverter {
     int MaxFrameRate { get; set; }
     BitrateDirective MaxBitRate { get; set; }          // BuiltInConverterのみ（ffmpegでは無視される）
     int CRF { get; set; }               // ffmpegのみ (BuiltInConverterでは無視される）
+    Rotation Rotation { get; set; }
 
     Task<IAnalysis?> AnalyzeAsync(string inPath);
     Task<IConvertResult> CompressAsync(string inPath, string outPath, Progress progress, CancellationToken? cancellationToken = null, IAnalysis? inputInfo = null);

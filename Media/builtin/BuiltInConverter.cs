@@ -21,6 +21,7 @@ public class BuiltInConverter : IMediaConverter {
     public BitrateDirective MaxBitRate { get; set; } = BitrateDirective.Default;
     public int CRF { get; set; } = GGConfig.CRF;                         // 圧縮率 ... ignored in BuiltInConverter
     public VideoCodecOption PreferCodec { get; set; } = VideoCodecOption.NoChange;
+    public Rotation Rotation { get; set; } = Rotation.RotateZero;
 
     private async Task<VideoInfo> GetVideoInfo(MediaClip clip) {
         try {
@@ -241,6 +242,10 @@ public class BuiltInConverter : IMediaConverter {
             var outFile = await FileUtil.CreateStorageFile(outPath);
             var clip = await MediaClip.CreateFromFileAsync(inFile);
             var duration = clip.OriginalDuration;
+            var rotation = Rotation.GetTransform();
+            if (rotation != null) {
+                clip.VideoEffectDefinitions.Add(rotation);
+            }
             progress.UpdateProcess(Progress.Id.COMPRESSING, duration);
             var composition = new MediaComposition();
             composition.Clips.Add(clip);
@@ -280,6 +285,10 @@ public class BuiltInConverter : IMediaConverter {
             var clip = await MediaClip.CreateFromFileAsync(inFile);
             clip.TrimTimeFromStart = range.StartAsTimeSpan;
             clip.TrimTimeFromEnd = clip.OriginalDuration - range.TrueEndAsTimeSpan(clip.OriginalDuration);
+            var rotation = Rotation.GetTransform();
+            if (rotation != null) {
+                clip.VideoEffectDefinitions.Add(rotation);
+            }
             var duration = range.TrueEndAsTimeSpan(clip.OriginalDuration) - clip.TrimTimeFromStart;
             if (progress.TotalDuration == TimeSpan.Zero) {
                 progress.UpdateProcess(Progress.Id.EXTRACTING, duration);

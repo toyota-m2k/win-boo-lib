@@ -1,4 +1,6 @@
-﻿using System;
+﻿using FFMpegCore.Arguments;
+using FFMpegCore.Enums;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using Windows.Media.Effects;
@@ -17,6 +19,16 @@ public sealed class Rotation {
 
     private Rotation(RotationAngle angle) {
         Angle = angle;
+    }
+
+    public static Rotation Of(RotationAngle angle) {
+        return angle switch {
+            RotationAngle.None => RotateZero,
+            RotationAngle.Rotate90 => Rotate90,
+            RotationAngle.Rotate180 => Rotate180,
+            RotationAngle.Rotate270 => Rotate270,
+            _ => RotateZero
+        };
     }
 
     public static Rotation RotateZero = new Rotation(RotationAngle.None);
@@ -50,7 +62,8 @@ public sealed class Rotation {
         return a - Rotation.Rotate90;
     }
 
-    public VideoTransformEffectDefinition GetTransform() {
+    public VideoTransformEffectDefinition? GetTransform() {
+        if (IsZero) return null;
         var x = Rotate90;
         x += Rotate90;
         var transform = new VideoTransformEffectDefinition();
@@ -60,6 +73,28 @@ public sealed class Rotation {
             RotationAngle.Rotate270 => MediaRotation.Clockwise270Degrees,
             _ => MediaRotation.None
         };
+        transform.ProcessingAlgorithm = Windows.Media.Transcoding.MediaVideoProcessingAlgorithm.MrfCrf444;
         return transform;
+    }
+    public bool IsZero => Angle == RotationAngle.None;
+}
+
+public static class RotationExtensions {
+    public static VideoFilterOptions WithRotation(this VideoFilterOptions filter, Rotation rotation) {
+        switch(rotation.Angle) {
+            case RotationAngle.Rotate90:
+                filter.Transpose(Transposition.Clockwise90);
+                break;
+            case RotationAngle.Rotate180:
+                filter.Mirror(Mirroring.Horizontal);
+                filter.Mirror(Mirroring.Vertical);
+                break;
+            case RotationAngle.Rotate270:
+                filter.Transpose(Transposition.CounterClockwise90);
+                break;
+            default:
+                break;
+        }
+        return filter;
     }
 }

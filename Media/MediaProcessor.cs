@@ -57,6 +57,11 @@ public class MediaProcessor: IMediaConverter {
         set { Converter.CRF = value; }
     }
 
+    public Rotation Rotation {
+        get => Converter.Rotation;
+        set { Converter.Rotation = value; }
+    }
+
     #endregion
 
     #region Internals
@@ -79,6 +84,14 @@ public class MediaProcessor: IMediaConverter {
         }
     }
 
+    private async Task<IConvertResult> CorrectResult(string outPath, IConvertResult r) {
+        var lastAnalysis = await Converter.AnalyzeAsync(outPath);
+        if (lastAnalysis != null) {
+            return new ConvertResult(r.Result, r.Before, lastAnalysis, r.Exception);
+        }
+        else return r;
+    }
+
     private async Task<IConvertResult> WithFastStart(string outPath, Func<string,Task<IConvertResult>> proc) {
         if (Converter is BuiltInConverter) {
             using (var tempFile = WorkFile.CreateTempFile(TempFileInSameDir, outPath)) {
@@ -96,7 +109,7 @@ public class MediaProcessor: IMediaConverter {
                     var fsr = await fs.Process(inStream, outFactory);
                     if (fsr) {
                         // FastStart成功： outPathに結果が入っている
-                        return r;
+                        return await CorrectResult(outPath, r);
                     }
                 } catch (Exception e) {
                     Logger.Error(e);
@@ -110,7 +123,7 @@ public class MediaProcessor: IMediaConverter {
                 Debug.Assert(r.Result);
                 try {
                     File.Move(tempFile.Path, outPath, overwrite: true);
-                    return r;
+                    return await CorrectResult(outPath, r);
                 }
                 catch (Exception e) {
                     Logger.Error(e);
@@ -171,7 +184,7 @@ public class MediaProcessor: IMediaConverter {
             inputInfo = await AnalyzeAsync(inPath) ?? Analysis.Empty;
         }
         if (ranges.Count == 1) {
-            var r = await ExtractAsync(inPath, outPaths[0], ranges[0], ExtractOption.ACCURATE_COMPRESS, progress, cancellationToken, inputInfo);
+            var r = await ExtractAsync(inPath, outPaths[0], ranges[0], ExtractOption.TRANSCODE, progress, cancellationToken, inputInfo);
             return [r];
         }
         var totalDuration = TimeSpan.FromMilliseconds(ranges.Aggregate((ulong)0, (sum, range) => sum + range.TrueSpan(inputInfo.Duration)));
@@ -182,7 +195,7 @@ public class MediaProcessor: IMediaConverter {
         for (int i = 0; i < ranges.Count; i++) {
             progress.UpdateCount(i + 1);
             var range = ranges[i];
-            var r = await ExtractAsync(inPath, outPaths[i], range, ExtractOption.ACCURATE_COMPRESS, progress, cancellationToken, inputInfo);
+            var r = await ExtractAsync(inPath, outPaths[i], range, ExtractOption.TRANSCODE, progress, cancellationToken, inputInfo);
             results[i] = r;
         }
         return results;
@@ -203,7 +216,7 @@ public class MediaProcessor: IMediaConverter {
             inputInfo = await AnalyzeAsync(inPath) ?? Analysis.Empty;
         }
         if (ranges.Count == 1) {
-            return await ExtractAsync(inPath, outPath, ranges[0], ExtractOption.ACCURATE_COMPRESS, progress, cancellationToken, inputInfo);
+            return await ExtractAsync(inPath, outPath, ranges[0], ExtractOption.TRANSCODE, progress, cancellationToken, inputInfo);
         }
 
         var totalDuration = TimeSpan.FromMilliseconds(ranges.Aggregate((ulong)0, (sum, range) => sum + range.TrueSpan(inputInfo.Duration)));

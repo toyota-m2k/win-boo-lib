@@ -22,6 +22,7 @@ public class GGConverter : IMediaConverter {
     public BitrateDirective MaxBitRate { get; set; } = BitrateDirective.Default; // FFMpeg では使用しない（画質はCRFで指定）
     public int CRF { get; set; } = GGConfig.CRF;                         // 圧縮率
     public VideoCodecOption PreferCodec { get; set; } = VideoCodecOption.NoChange;
+    public Rotation Rotation { get; set; } = Rotation.RotateZero;
 
     #region Utilities
 
@@ -126,11 +127,15 @@ public class GGConverter : IMediaConverter {
         return FFMpegArguments
             .FromFileInput(inPath)
             .OutputToFile(outPath, overwrite: true, options => {
-                if (size.HasValue) {
+                if (size.HasValue||!Rotation.IsZero) {
                     options
                     .WithVideoFilters(filter => {
-                        filter
-                        .Scale(size.Value);
+                        if (size.HasValue) {
+                            filter.Scale(size.Value);
+                        }
+                        if (!Rotation.IsZero) {
+                            filter.WithRotation(Rotation);
+                        }
                     });
                 }
                 if (frameRate > 0) {
@@ -214,13 +219,19 @@ public class GGConverter : IMediaConverter {
                             options
                             .CopyChannel(Channel.Both);
                             break;
-                        case ExtractOption.ACCURATE_COMPRESS:
+
+                        case ExtractOption.TRANSCODE:
+                        default:
                             Size? size = calcVideoSizeForCompress(inputInfo);
-                            if (size.HasValue) {
+                            if (size.HasValue||!Rotation.IsZero) {
                                 options
                                 .WithVideoFilters(filter => {
-                                    filter
-                                    .Scale(size.Value);
+                                    if (size.HasValue) {
+                                        filter.Scale(size.Value);
+                                    }
+                                    if (!Rotation.IsZero) {
+                                        filter.WithRotation(Rotation);
+                                    }
                                 });
                             }
                             double frameRate = calcFrameRateForCompress(inputInfo);
@@ -233,10 +244,10 @@ public class GGConverter : IMediaConverter {
                             .WithSpeedPreset(Speed.Fast)
                             .CopyChannel(Channel.Audio);
                             break;
-                        default:    // ExtractOption.ACCURATE
-                            options.WithSpeedPreset(Speed.Fast);
-                            options.CopyChannel(Channel.Audio);
-                            break;
+                        //default:    // ExtractOption.ACCURATE
+                        //    options.WithSpeedPreset(Speed.Fast);
+                        //    options.CopyChannel(Channel.Audio);
+                        //    break;
                     }
                     options
                     //.WithFastStart()  SaveMetadataArgumentに含まれる
@@ -304,10 +315,14 @@ public class GGConverter : IMediaConverter {
                     }
                     var inputInfo = GGAnalyzer.Analyze(files[0]);
                     Size? size = calcVideoSizeForCompress(inputInfo);
-                    if (size.HasValue) {
+                    if (size.HasValue||!Rotation.IsZero) {
                         options.WithVideoFilters(filter => {
-                            filter
-                            .Scale(size.Value);
+                            if (size.HasValue) {
+                                filter.Scale(size.Value);
+                            }
+                            if (!Rotation.IsZero) {
+                                filter.WithRotation(Rotation);
+                            }
                         });
                     }
                     double frameRate = calcFrameRateForCompress(inputInfo);
