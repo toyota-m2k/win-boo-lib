@@ -18,6 +18,7 @@ public class BuiltInConverter : IMediaConverter {
 
     public int MaxLengthInPixel { get; set; } = GGConfig.MaxLengthInPixel;    // 長辺の最大値
     public int MaxFrameRate { get; set; } = GGConfig.MaxFrameRate;
+    public int MinFrameRate { get; set; } = 15;
     public BitrateDirective MaxBitRate { get; set; } = BitrateDirective.Default;
     public int CRF { get; set; } = GGConfig.CRF;                         // 圧縮率 ... ignored in BuiltInConverter
     public VideoCodecOption PreferCodec { get; set; } = VideoCodecOption.NoChange;
@@ -186,10 +187,10 @@ public class BuiltInConverter : IMediaConverter {
         };
 
         // 元動画のフレームレート：
-        // 元動画のfpsが29以下の場合、その値は使用しない（カクカク防止）
-        var frameRate = Math.Max(29,(double)prop.FrameRate.Numerator / (double)prop.FrameRate.Denominator);
+        // 元動画のfpsがMinFrameRate（デフォルト15 / 当初 29 としていたが、普通に24とかの動画があるので15に変更）以下の場合、その値は使用しない（カクカク防止）
+        var frameRate = Math.Max(MinFrameRate, (double)prop.FrameRate.Numerator / (double)prop.FrameRate.Denominator);
         // 出力動画のフレームレートは、frameRateとMaxFrameRateを超えない値
-        // つまり、frameRateは 29でクランプしているが、MaxFrameRateで、これより小さい値が設定された場合は、その設定が優先される。
+        // つまり、frameRateは MinFrameRateでクランプしているが、MaxFrameRateで、これより小さい値が設定された場合は、その設定が優先される。
         frameRate = Math.Min(MaxFrameRate, frameRate);
 
         var (num, den) = ToFrameRateFraction(frameRate);
