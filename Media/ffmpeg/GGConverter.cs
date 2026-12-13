@@ -1,14 +1,11 @@
 ﻿using FFMpegCore;
 using FFMpegCore.Arguments;
 using FFMpegCore.Enums;
-using io.github.toyota32k.BooLib.Media.builtin;
 using io.github.toyota32k.BooLib.Media.ffmpeg;
 using io.github.toyota32k.BooLib.Utils;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Drawing;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -101,7 +98,13 @@ public class GGConverter : IMediaConverter {
     #region Compression
 
     public class SaveMetadataArgument : IArgument {
-        public string Text => "-map_metadata 0 -movflags +faststart+use_metadata_tags";
+        string? AltInPath;
+        public SaveMetadataArgument(string? altInPath=null) {
+            AltInPath = altInPath;
+        }
+        public string Text => string.IsNullOrEmpty(AltInPath)
+            ? "-map_metadata 0 -movflags +faststart+use_metadata_tags"
+            : $"-i {AltInPath} -map_metadata 1 -movflags +faststart+use_metadata_tags";
     }
 
     private SupportedCodec ResolveCodec(VideoCodecOption codec, IAnalysis? inputInfo) {
@@ -184,6 +187,9 @@ public class GGConverter : IMediaConverter {
             return ConvertResult.Success(inputInfo, await GGAnalyzer.AnalyzeAsync(outPath));
         }
         catch (Exception e) {
+            if (!FileUtil.IsSameFile(outPath, inPath)) {    // inPathを消してしまわないように
+                FileUtil.SafeDelete(outPath);
+            }
             return ConvertResult.Error(e, inputInfo);
         }
         finally {
@@ -288,7 +294,9 @@ public class GGConverter : IMediaConverter {
             return ConvertResult.Success(inputInfo, GGAnalyzer.Analyze(outPath));
         }
         catch (Exception e) {
-            FileUtil.SafeDelete(outPath);
+            if (!FileUtil.IsSameFile(outPath, inPath)) {    // inPathを消してしまわないように
+                FileUtil.SafeDelete(outPath);
+            }
             return ConvertResult.Error(e, inputInfo);
         }
         finally {
@@ -331,7 +339,7 @@ public class GGConverter : IMediaConverter {
                     }
                     options
                     //.WithFastStart()  SaveMetadataArgumentに含まれる
-                    .WithArgument(new SaveMetadataArgument());
+                    .WithArgument(new SaveMetadataArgument(files[0]));
 
                 }
             })

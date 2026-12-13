@@ -1,6 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace io.github.toyota32k.BooLib.Utils; 
 public class WorkFile: IDisposable {
