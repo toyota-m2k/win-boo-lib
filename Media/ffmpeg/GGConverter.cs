@@ -98,13 +98,13 @@ public class GGConverter : IMediaConverter {
     #region Compression
 
     public class SaveMetadataArgument : IArgument {
-        string? AltInPath;
-        public SaveMetadataArgument(string? altInPath=null) {
-            AltInPath = altInPath;
+        bool UseSecondaryPath = false;
+        public SaveMetadataArgument(bool useSecondaryPath=false) {
+            UseSecondaryPath = useSecondaryPath;
         }
-        public string Text => string.IsNullOrEmpty(AltInPath)
+        public string Text => !UseSecondaryPath
             ? "-map_metadata 0 -movflags +faststart+use_metadata_tags"
-            : $"-i {AltInPath} -map_metadata 1 -movflags +faststart+use_metadata_tags";
+            : $"-map_metadata 1 -movflags +faststart+use_metadata_tags";
     }
 
     private SupportedCodec ResolveCodec(VideoCodecOption codec, IAnalysis? inputInfo) {
@@ -310,7 +310,9 @@ public class GGConverter : IMediaConverter {
 
     private FFMpegArgumentProcessor CombineArguments(List<string> files, string outPath, bool compress, Progress progress, TimeSpan totalDuration) {
         progress.UpdateProcess(Progress.Id.COMBINING, totalDuration);
-        return FFMpegArguments.FromDemuxConcatInput(files)
+        return FFMpegArguments
+            .FromDemuxConcatInput(files)
+            .AddFileInput(files[0])         // メタデータ用の入力
             .OutputToFile(outPath, overwrite: true, (options) => {
                 if (!compress) {
                     options.CopyChannel();
@@ -339,7 +341,8 @@ public class GGConverter : IMediaConverter {
                     }
                     options
                     //.WithFastStart()  SaveMetadataArgumentに含まれる
-                    .WithArgument(new SaveMetadataArgument(files[0]));
+                    .WithCustomArgument("-map 0")                       // 映像・音声は concat 入力からだけ取る
+                    .WithArgument(new SaveMetadataArgument(useSecondaryPath: true));
 
                 }
             })
@@ -361,7 +364,9 @@ public class GGConverter : IMediaConverter {
         try {
             cancellationToken?.Register(Cancel);
             var totalDuration = new TimeSpan();
+            Logger.Info("Combining files:");
             foreach (var file in files) {
+                Logger.Info(" - " + file);
                 totalDuration += await ConvUtil.GetDurationAsync(file);
             }
 
@@ -373,7 +378,7 @@ public class GGConverter : IMediaConverter {
         }
         catch (Exception e) {
             FileUtil.SafeDelete(outPath);
-            return ConvertResult.Error(e, GGAnalyzer.Analyze(outPath));
+            return ConvertResult.Error(e, Analysis.Empty);
         }
         finally {
             mCancelAction = null;
