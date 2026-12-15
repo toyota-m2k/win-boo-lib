@@ -6,6 +6,7 @@ using io.github.toyota32k.BooLib.Utils;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -102,14 +103,24 @@ public class GGConverter : IMediaConverter {
 
     #region Compression
 
-    public class SaveMetadataArgument : IArgument {
-        bool UseSecondaryPath = false;
-        public SaveMetadataArgument(bool useSecondaryPath=false) {
-            UseSecondaryPath = useSecondaryPath;
+    public sealed class CreationTimeArgument : IArgument {
+        private readonly DateTimeOffset? creationTime;
+
+        public CreationTimeArgument(DateTimeOffset? creationTime) {
+            this.creationTime = creationTime;
         }
-        public string Text => !UseSecondaryPath
-            ? "-map_metadata 0 -movflags +faststart"
-            : $"-map_metadata 1 -movflags +faststart";
+
+        public string Text {
+            get {
+                const string disableMetadataCopy = "-map_metadata -1 -map_metadata:s -1";
+                if (!creationTime.HasValue) {
+                    return disableMetadataCopy;
+                }
+                var timestamp = creationTime.Value.ToUniversalTime()
+                    .ToString("yyyy-MM-dd'T'HH:mm:ss.ffffff'Z'", CultureInfo.InvariantCulture);
+                return $"{disableMetadataCopy} -metadata creation_time=\"{timestamp}\" -metadata:s creation_time=\"{timestamp}\"";
+            }
+        }
     }
 
     private SupportedCodec ResolveCodec(VideoCodecOption codec, IAnalysis? inputInfo) {
@@ -160,7 +171,7 @@ public class GGConverter : IMediaConverter {
                 options
                 .WithGGEncoder(encoder, codec, CRF)
                 //.WithConstantRateFactor(CRF)
-                .WithArgument(new SaveMetadataArgument())
+                .WithArgument(new CreationTimeArgument(inputInfo.CreationDate))
                 .WithFastStart()
                 ;
             })
@@ -251,7 +262,7 @@ public class GGConverter : IMediaConverter {
                         .CopyChannel(Channel.Both);
                     }
                     options
-                    .WithArgument(new SaveMetadataArgument());
+                    .WithArgument(new CreationTimeArgument(inputInfo.CreationDate));
 
                     if (extractOption.FastStart) {
                         options.WithFastStart();
@@ -302,15 +313,14 @@ public class GGConverter : IMediaConverter {
 
     private FFMpegArgumentProcessor CombineArguments(List<string> files, string outPath, bool compress, Progress progress, TimeSpan totalDuration) {
         progress.UpdateProcess(Progress.Id.COMBINING, totalDuration);
+        var inputInfo = GGAnalyzer.Analyze(files[0]);
         return FFMpegArguments
             .FromDemuxConcatInput(files)
-            .AddFileInput(files[0])         // メタデータ用の入力
             .OutputToFile(outPath, overwrite: true, (options) => {
                 if (!compress) {
                     options.CopyChannel();
                 }
                 else {
-                    var inputInfo = GGAnalyzer.Analyze(files[0]);
                     options.WithGGEncoder(GGEncoder.BestEncoder, ResolveCodec(PreferCodec, inputInfo), CRF);
                     Size? size = calcVideoSizeForCompress(inputInfo);
                     if (size.HasValue||!Rotation.IsZero) {
@@ -330,7 +340,7 @@ public class GGConverter : IMediaConverter {
                 }
                 options
                 .WithCustomArgument("-map 0 -c:s copy")             // 全ストリームを concat 入力から取り、字幕はコピーする
-                .WithArgument(new SaveMetadataArgument(useSecondaryPath: true))
+                .WithArgument(new CreationTimeArgument(inputInfo.CreationDate))
                 .WithFastStart()
                 ;
             })

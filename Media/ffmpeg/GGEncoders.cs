@@ -20,7 +20,7 @@ public sealed class GGEncoder {
     public string Label { get; }
     public string HevcName { get; }
     public string AvcName { get; }
-    public string HevcOption => $"-c:v {HevcName} -tag:v hvc1";
+    public string HevcOption => $"-c:v {HevcName}";
     public string AvcOption => $"-c:v {AvcName}";
     public int MaxCRF { get; }
     public int MinCRF { get; }
