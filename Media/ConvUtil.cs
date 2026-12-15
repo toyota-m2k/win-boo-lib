@@ -14,7 +14,7 @@ public static class ConvUtil {
     public static async Task<TimeSpan> GetDurationAsync(string path) {
         try {
             var file = await StorageFile.GetFileFromPathAsync(path);
-            var props = await file.Properties.RetrievePropertiesAsync([PROP_DURATION]);
+            var props = await file.Properties.RetrievePropertiesAsync((string[])[PROP_DURATION]);
             if (props.TryGetValue(PROP_DURATION, out var v) && v is ulong ticks && ticks > 0) {
                 return TimeSpan.FromTicks((long)ticks);
             }
