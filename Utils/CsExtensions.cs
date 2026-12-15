@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using System.Runtime.CompilerServices;
 
 namespace io.github.toyota32k.BooLib.Utils;
 
@@ -98,6 +99,15 @@ public static class UtExtensions {
 
     public static IEnumerable<T> ToSingleEnumerable<T>(this T item) {
         yield return item;
+    }
+
+    public static int IndexOfEx<T>(this IList<T> list, Func<T,bool> predicate) {
+        return list
+            .Index()
+            .Where(it => predicate(it.Item))
+            .Select(it => it.Index)
+            .DefaultIfEmpty(-1)
+            .First();
     }
 
     public static T[] ArrayOf<T>(params T[] args) {

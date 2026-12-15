@@ -1,6 +1,10 @@
 ﻿using FFMpegCore;
 using System;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace io.github.toyota32k.BooLib.Media;
 
@@ -95,4 +99,36 @@ public class GGConfig {
         });
     }
 
+    public static async Task<bool> IsFFmpegAvailableAsync() {
+        try {
+            var ffpath = string.IsNullOrEmpty(FFMpegPath) ? "ffmpeg" : FFMpegPath;
+            using var p = Process.Start(new ProcessStartInfo {
+                FileName = ffpath, 
+                Arguments = "-version",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            })!;
+
+            var stdout = p.StandardOutput.ReadToEndAsync();
+            _ = p.StandardError.ReadToEndAsync(); // バッファが詰まらないよう読み捨てる
+
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            try { await p.WaitForExitAsync(cts.Token); }
+            catch (OperationCanceledException) { p.Kill(); return false; }
+
+            return p.ExitCode == 0 &&
+                   (await stdout).StartsWith("ffmpeg version", StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Win32Exception e) {
+            // NativeErrorCode 2 = 見つからない、5 = アクセス拒否 など
+            return false;
+        }
+    }
+
+    public static bool IsFFmpegAvailable { get; private set; }
+    public static async void CheckFFMpegAvailability() {
+        IsFFmpegAvailable = await IsFFmpegAvailableAsync();
+    }
 }
