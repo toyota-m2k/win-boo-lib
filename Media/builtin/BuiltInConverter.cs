@@ -149,7 +149,7 @@ public class BuiltInConverter : IMediaConverter {
             audioProps = audioTracks[0].GetAudioEncodingProperties();
         }
 
-        // 動画のサイズ情報取得
+        // MediaClip returns dimensions with the input rotation already applied.
         var prop = clip.GetVideoEncodingProperties();
         double width = prop.Width, height = prop.Height;
         double numerator = prop.PixelAspectRatio.Numerator, denominator = prop.PixelAspectRatio.Denominator;
@@ -198,6 +198,9 @@ public class BuiltInConverter : IMediaConverter {
 
         profile.Video.Width = w - (w % 4);       // widthは4の倍数でなければならない
         profile.Video.Height = h - (h % 4);      // heightは2の倍数でないとエラーになるっぽい。   
+        // The input pixel aspect ratio is already included in width above.
+        profile.Video.PixelAspectRatio.Numerator = 1;
+        profile.Video.PixelAspectRatio.Denominator = 1;
 
         uint bitrate = (uint)MaxBitRate.Bitrate;
         if (MaxBitRate.Auto) {

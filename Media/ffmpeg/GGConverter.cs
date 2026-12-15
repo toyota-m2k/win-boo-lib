@@ -33,13 +33,18 @@ public class GGConverter : IMediaConverter {
             return null;
         }
 
-        if (video.Width > video.Height) {
-            if (video.Width > MaxLengthInPixel) {
+        int width = video.Width, height = video.Height;
+        // FFmpeg applies input rotation before the scale filter.
+        if (Math.Abs(video.RotationDegrees % 180) == 90) {
+            (width, height) = (height, width);
+        }
+        if (width > height) {
+            if (width > MaxLengthInPixel) {
                 return new Size(MaxLengthInPixel, -2);
             }
         }
         else {
-            if (video.Height > MaxLengthInPixel) {
+            if (height > MaxLengthInPixel) {
                 return new Size(-4, MaxLengthInPixel);
             }
         }
@@ -155,8 +160,8 @@ public class GGConverter : IMediaConverter {
                 options
                 .WithGGEncoder(encoder, codec, CRF)
                 //.WithConstantRateFactor(CRF)
-                //.WithFastStart()      // SaveMetadataArgumentに含まれる
                 .WithArgument(new SaveMetadataArgument())
+                .WithFastStart()
                 ;
             })
             .NotifyOnProgress(s => {
@@ -218,39 +223,39 @@ public class GGConverter : IMediaConverter {
                         options.WithDuration(TimeSpan.FromMilliseconds(range.End - range.Start));
                     }
 
-                    switch (extractOption) {
-                        case ExtractOption.QUICK:
+                    if (extractOption.Transcode) {
+                        Size? size = calcVideoSizeForCompress(inputInfo);
+                        if (size.HasValue || !Rotation.IsZero) {
                             options
-                            .CopyChannel(Channel.Both);
-                            break;
-
-                        case ExtractOption.TRANSCODE:
-                        default:
-                            Size? size = calcVideoSizeForCompress(inputInfo);
-                            if (size.HasValue||!Rotation.IsZero) {
-                                options
-                                .WithVideoFilters(filter => {
-                                    if (size.HasValue) {
-                                        filter.Scale(size.Value);
-                                    }
-                                    if (!Rotation.IsZero) {
-                                        filter.WithRotation(Rotation);
-                                    }
-                                });
-                            }
-                            double frameRate = calcFrameRateForCompress(inputInfo);
-                            if (frameRate > 0) {
-                                options
-                                .WithFramerate(frameRate);
-                            }
+                            .WithVideoFilters(filter => {
+                                if (size.HasValue) {
+                                    filter.Scale(size.Value);
+                                }
+                                if (!Rotation.IsZero) {
+                                    filter.WithRotation(Rotation);
+                                }
+                            });
+                        }
+                        double frameRate = calcFrameRateForCompress(inputInfo);
+                        if (frameRate > 0) {
                             options
-                            .WithGGEncoder(GGEncoder.BestEncoder, ResolveCodec(PreferCodec, inputInfo), CRF)
-                            .CopyChannel(Channel.Audio);
-                            break;
+                            .WithFramerate(frameRate);
+                        }
+                        options
+                        .WithGGEncoder(GGEncoder.BestEncoder, ResolveCodec(PreferCodec, inputInfo), CRF)
+                        .CopyChannel(Channel.Audio);
+                    }
+                    else {
+                        // Quickモード：音声・映像チャネルを copy
+                        options
+                        .CopyChannel(Channel.Both);
                     }
                     options
-                    //.WithFastStart()  SaveMetadataArgumentに含まれる
                     .WithArgument(new SaveMetadataArgument());
+
+                    if (extractOption.FastStart) {
+                        options.WithFastStart();
+                    }
                 })
                 .NotifyOnProgress(ts => {
                     Logger.Debug($"ts={TimeSpanText(ts)} range={TimeSpanText(range.StartAsTimeSpan)} - {TimeSpanText(range.TrueSpanAsTimeSpan(inputInfo.Duration))}");
@@ -305,12 +310,8 @@ public class GGConverter : IMediaConverter {
                     options.CopyChannel();
                 }
                 else {
-                    if (PreferCodec != VideoCodecOption.NoChange) {
-                        var encoder = GGEncoder.BestEncoder;
-                        var codec = ResolveCodec(PreferCodec, null);
-                        options.WithGGEncoder(encoder, codec, CRF);
-                    }
                     var inputInfo = GGAnalyzer.Analyze(files[0]);
+                    options.WithGGEncoder(GGEncoder.BestEncoder, ResolveCodec(PreferCodec, inputInfo), CRF);
                     Size? size = calcVideoSizeForCompress(inputInfo);
                     if (size.HasValue||!Rotation.IsZero) {
                         options.WithVideoFilters(filter => {
@@ -326,12 +327,12 @@ public class GGConverter : IMediaConverter {
                     if (frameRate > 0) {
                         options.WithFramerate(frameRate);
                     }
-                    options
-                    //.WithFastStart()  SaveMetadataArgumentに含まれる
-                    .WithCustomArgument("-map 0")                       // 映像・音声は concat 入力からだけ取る
-                    .WithArgument(new SaveMetadataArgument(useSecondaryPath: true));
-
                 }
+                options
+                .WithCustomArgument("-map 0 -c:s copy")             // 全ストリームを concat 入力から取り、字幕はコピーする
+                .WithArgument(new SaveMetadataArgument(useSecondaryPath: true))
+                .WithFastStart()
+                ;
             })
             .NotifyOnProgress((TimeSpan s) => {
                 progress.UpdateDuration(s);

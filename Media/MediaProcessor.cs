@@ -159,9 +159,14 @@ public class MediaProcessor: IMediaConverter {
         if (FileUtil.IsSameFile(inPath, outPath)) {
             return ConvertResult.Error(new ArgumentException("input path is equals to output path."), Analysis.Empty);
         }
-        return await WithFastStart(outPath, (dstPath) => {
-            return Converter.ExtractAsync(inPath, dstPath, range, option, progress, cancellationToken, inputInfo);
-        });
+        if (option.FastStart) {
+            return await WithFastStart(outPath, (dstPath) => {
+                return Converter.ExtractAsync(inPath, dstPath, range, option, progress, cancellationToken, inputInfo);
+            });
+        }
+        else {
+            return await Converter.ExtractAsync(inPath, outPath, range, option, progress, cancellationToken, inputInfo);
+        }
     }
 
     public Task<IConvertResult> CombineAsync(List<string> files, string outPath, bool compress, Progress progress, CancellationToken? cancellationToken = null) {
@@ -230,7 +235,7 @@ public class MediaProcessor: IMediaConverter {
         var totalDuration = TimeSpan.FromMilliseconds(ranges.Aggregate((ulong)0, (sum, range) => sum + range.TrueSpan(inputInfo.Duration)));
         var tempFiles = new DisposableCollection();
         try {
-            // PlayRange毎にファイルを分割
+            // 各区間で再エンコードし、トリミングと変換を確定する。
             progress.Reset(Progress.Id.SPLITTING, totalDuration, ranges.Count);
             for (int i = 0; i < ranges.Count; i++) {
                 if (cancellationToken.IsCancellationRequested) {
@@ -240,17 +245,17 @@ public class MediaProcessor: IMediaConverter {
                 var tempPath = WorkFile.CreateTempFile(false, outPath, $"-({i})");
                 tempFiles.Add(tempPath);
                 var range = ranges[i];
-                if (!(await Converter.ExtractAsync(inPath, tempPath.Path, range, ExtractOption.QUICK, progress, cancellationToken, inputInfo)).Result) {
+                if (!(await Converter.ExtractAsync(inPath, tempPath.Path, range, ExtractOption.TRANSCODE_NO_FASTSTART, progress, cancellationToken, inputInfo)).Result) {
                     throw new Exception($"Failed to split {i}");
                 }
             }
 
-            // 分割したファイルを結合
+            // 変換済みの区間をコピー結合する（対応するコンバーターの場合）。
             progress.Reset(Progress.Id.COMBINING, totalDuration, 0);
             if (cancellationToken.IsCancellationRequested) {
                 throw new OperationCanceledException();
             }
-            var combineResult = await CombineAsync(tempFiles.Disposables.Select(it=>((WorkFile)it).Path).ToList(), outPath, true, progress, cancellationToken);
+            var combineResult = await CombineAsync(tempFiles.Disposables.Select(it=>((WorkFile)it).Path).ToList(), outPath, false, progress, cancellationToken);
             if (!combineResult.Result) {
                 throw new Exception("Failed to combine files.");
             }

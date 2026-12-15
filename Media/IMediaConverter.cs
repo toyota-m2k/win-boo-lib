@@ -4,11 +4,28 @@ using System.Threading.Tasks;
 
 namespace io.github.toyota32k.BooLib.Media;
 
-public enum ExtractOption {
-    QUICK,              // -c copy
-    TRANSCODE,          // -crf CRF -vf scale ...
-    ACCURATE_COMPRESS,           // -crf CRF -vf scale ... -r frameRate
+//public enum ExtractOption {
+//    QUICK,
+//    TRANSCODE,
+//}
+public sealed class ExtractOption {
+    public bool Transcode { get; }
+    public bool FastStart { get; }
+
+    private ExtractOption(bool transcode, bool fastStart) {
+        Transcode = transcode;
+        FastStart = fastStart;
+    }
+
+    public static ExtractOption QUICK { get; } = new ExtractOption(false, true);
+    public static ExtractOption TRANSCODE { get; } = new ExtractOption(true, true);
+
+    // FastStartなし：Trimming の一時ファイル用
+    public static ExtractOption QUICK_NO_FASTSTART { get; } = new ExtractOption(false, false);
+    public static ExtractOption TRANSCODE_NO_FASTSTART { get; } = new ExtractOption(true, false);
+
 }
+
 
 public enum VideoCodecOption {
     H264,

@@ -15,6 +15,8 @@ public interface IMediaInfo {
 public interface IVideoInfo : IMediaInfo {
     int Width { get; }
     int Height { get; }
+    /// <summary>Rotation applied during decoding; zero when Width and Height are already oriented.</summary>
+    int RotationDegrees => 0;
     double FrameRate { get; }
 }
 public interface IAudioInfo : IMediaInfo {
@@ -82,6 +84,7 @@ public class AudioInfo : MediaInfo, IAudioInfo {
 public class VideoInfo : MediaInfo, IVideoInfo {
     public int Width { get; }
     public int Height { get; }
+    public int RotationDegrees { get; }
     public double FrameRate { get; }
 
     private VideoInfo() {
@@ -90,16 +93,20 @@ public class VideoInfo : MediaInfo, IVideoInfo {
         FrameRate = 0;
     }
     public VideoInfo(string codecName, string profile, TimeSpan duration, long bitRate, int width, int height, double frameRate)
+        : this(codecName, profile, duration, bitRate, width, height, frameRate, 0) {
+    }
+    public VideoInfo(string codecName, string profile, TimeSpan duration, long bitRate, int width, int height, double frameRate, int rotationDegrees)
         : base(codecName, profile, duration, bitRate) {
         Width = width;
         Height = height;
+        RotationDegrees = rotationDegrees;
         FrameRate = frameRate;
     }
     public static VideoInfo Empty { get; } = new VideoInfo();
     public static VideoInfo FromProbe(IMediaAnalysis m) {
         var v = m.PrimaryVideoStream;
         if (v == null) return Empty;
-        return new VideoInfo(v.CodecName, v.Profile, v.Duration, v.BitRate, v.Width, v.Height, v.FrameRate);
+        return new VideoInfo(v.CodecName, v.Profile, v.Duration, v.BitRate, v.Width, v.Height, v.FrameRate, v.Rotation);
     }
     public override string ToString() {
         if (IsEmpty) return "No Video Stream";
