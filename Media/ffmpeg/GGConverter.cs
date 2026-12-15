@@ -103,8 +103,8 @@ public class GGConverter : IMediaConverter {
             UseSecondaryPath = useSecondaryPath;
         }
         public string Text => !UseSecondaryPath
-            ? "-map_metadata 0 -movflags +faststart+use_metadata_tags"
-            : $"-map_metadata 1 -movflags +faststart+use_metadata_tags";
+            ? "-map_metadata 0 -movflags +faststart"
+            : $"-map_metadata 1 -movflags +faststart";
     }
 
     private SupportedCodec ResolveCodec(VideoCodecOption codec, IAnalysis? inputInfo) {
