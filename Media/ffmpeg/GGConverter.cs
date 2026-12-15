@@ -206,8 +206,6 @@ public class GGConverter : IMediaConverter {
             progress.UpdateProcess(Progress.Id.SPLITTING, inputInfo.Duration);
         }
         var initial = progress.CurrentDuration;
-        var encoder = GGEncoder.BestEncoder;
-        var codec = ResolveCodec(PreferCodec, inputInfo);
         return FFMpegArguments
                 .FromFileInput(inPath, verifyExists: true, (options) => {
                     options.Seek(TimeSpan.FromMilliseconds(range.Start));
@@ -246,24 +244,13 @@ public class GGConverter : IMediaConverter {
                                 .WithFramerate(frameRate);
                             }
                             options
-                            .WithConstantRateFactor(CRF)
-                            .WithSpeedPreset(Speed.Fast)
+                            .WithGGEncoder(GGEncoder.BestEncoder, ResolveCodec(PreferCodec, inputInfo), CRF)
                             .CopyChannel(Channel.Audio);
                             break;
-                        //default:    // ExtractOption.ACCURATE
-                        //    options.WithSpeedPreset(Speed.Fast);
-                        //    options.CopyChannel(Channel.Audio);
-                        //    break;
                     }
                     options
                     //.WithFastStart()  SaveMetadataArgumentに含まれる
                     .WithArgument(new SaveMetadataArgument());
-                    
-                    if (extractOption!=ExtractOption.QUICK && PreferCodec != VideoCodecOption.NoChange) {
-                        var encoder = GGEncoder.BestEncoder;
-                        var codec = ResolveCodec(PreferCodec, inputInfo);
-                        options.WithGGEncoder(encoder, codec, CRF);
-                    }
                 })
                 .NotifyOnProgress(ts => {
                     Logger.Debug($"ts={TimeSpanText(ts)} range={TimeSpanText(range.StartAsTimeSpan)} - {TimeSpanText(range.TrueSpanAsTimeSpan(inputInfo.Duration))}");
