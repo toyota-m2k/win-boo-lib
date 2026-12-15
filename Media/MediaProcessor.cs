@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Net.Security;
 using System.Threading;
 using System.Threading.Tasks;
 using static io.github.toyota32k.BooLib.Media.builtin.FastStart;
@@ -148,13 +147,19 @@ public class MediaProcessor: IMediaConverter {
     }
 
 
-    public Task<IConvertResult> CompressAsync(string inPath, string outPath, Progress progress, CancellationToken? cancellationToken = null, IAnalysis? inputInfo = null) {
-        return WithFastStart(outPath, (dstPath) => {
+    public async Task<IConvertResult> CompressAsync(string inPath, string outPath, Progress progress, CancellationToken? cancellationToken = null, IAnalysis? inputInfo = null) {
+        if (FileUtil.IsSameFile(inPath, outPath)) {
+            return ConvertResult.Error(new ArgumentException("input path is equals to output path."), Analysis.Empty);
+        }
+        return await WithFastStart(outPath, (dstPath) => {
             return Converter.CompressAsync(inPath, dstPath, progress, cancellationToken, inputInfo);
         });
     }
-    public Task<IConvertResult> ExtractAsync(string inPath, string outPath, PlayRange range, ExtractOption option, Progress progress, CancellationToken? cancellationToken = null, IAnalysis? inputInfo = null) {
-        return WithFastStart(outPath, (dstPath) => {
+    public async Task<IConvertResult> ExtractAsync(string inPath, string outPath, PlayRange range, ExtractOption option, Progress progress, CancellationToken? cancellationToken = null, IAnalysis? inputInfo = null) {
+        if (FileUtil.IsSameFile(inPath, outPath)) {
+            return ConvertResult.Error(new ArgumentException("input path is equals to output path."), Analysis.Empty);
+        }
+        return await WithFastStart(outPath, (dstPath) => {
             return Converter.ExtractAsync(inPath, dstPath, range, option, progress, cancellationToken, inputInfo);
         });
     }
@@ -208,6 +213,9 @@ public class MediaProcessor: IMediaConverter {
         Progress progress,                              // 進捗コールバック
         CancellationToken cancellationToken,            // キャンセル用トークン
         IAnalysis? inputInfo = null) {                  // 入力ファイル情報（optional)
+        if (FileUtil.IsSameFile(inPath, outPath)) {
+            return ConvertResult.Error(new ArgumentException("input path is equals to output path."), Analysis.Empty);
+        }
         if (ranges.Count == 0) {
             return ConvertResult.Error(new Exception("No range specified"), inputInfo??Analysis.Empty);
         }
