@@ -19,7 +19,7 @@ public class MediaProcessor: IMediaConverter {
 
     public static MediaProcessor SharedInstance {
         get {
-            var ffmpeg = GGConfig.UseFFMpeg;
+            var ffmpeg = GGConfig.IsFFmpegAvailable;
             if (field!=null &&
                 (ffmpeg && field.Converter is GGConverter ||
                 !ffmpeg && field.Converter is BuiltInConverter)) {
