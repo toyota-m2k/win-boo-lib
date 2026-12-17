@@ -100,19 +100,31 @@ public class UtLog {
 public class Chronos(UtLog logger, LogLevel level = LogLevel.DEBUG) : IDisposable {
     DateTime Time = DateTime.Now;
     LogLevel Level = level;
+    DateTime Previous = DateTime.MaxValue;
     public void Start(string? message = null) {
         if (message != null) logger.Log(Level, message);
         Time = DateTime.Now;
+        Previous = Time;
     }
 
     public void Lap(string message) {
-        var elapsed = DateTime.Now - Time;
-        logger.Log(Level, $"{message} {elapsed.Seconds}.{elapsed.Milliseconds} sec");
+        var now = DateTime.Now;
+        var elapsed = now - Time;
+        var delta = now - Previous;
+        Previous = now;
+        logger.Log(Level, $"{message} {elapsed} (Δ={delta})");
     }
 
     public void Stop(string message) {
-        var elapsed = DateTime.Now - Time;
-        logger.Log(Level, $"{message} {elapsed.Seconds}.{elapsed.Milliseconds} sec");
+        var now = DateTime.Now;
+        var elapsed = now - Time;
+        if (Time == Previous) {
+            logger.Log(Level, $"{message} {elapsed}");
+        }
+        else {
+            var delta = now - Previous;
+            logger.Log(Level, $"{message} {elapsed} (Δ={delta})");
+        }
     }
 
     public void Dispose() {
