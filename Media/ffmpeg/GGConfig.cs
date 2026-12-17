@@ -121,7 +121,7 @@ public class GGConfig {
             return p.ExitCode == 0 &&
                    (await stdout).StartsWith("ffmpeg version", StringComparison.OrdinalIgnoreCase);
         }
-        catch (Win32Exception e) {
+        catch (Win32Exception) {
             // NativeErrorCode 2 = 見つからない、5 = アクセス拒否 など
             return false;
         }
