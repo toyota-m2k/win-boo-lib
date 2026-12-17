@@ -149,7 +149,7 @@ public class MediaProcessor: IMediaConverter {
 
     public async Task<IConvertResult> CompressAsync(string inPath, string outPath, Progress progress, CancellationToken? cancellationToken = null, IAnalysis? inputInfo = null) {
         if (FileUtil.IsSameFile(inPath, outPath)) {
-            return ConvertResult.Error(new ArgumentException("input path is equals to output path."), Analysis.Empty);
+            return ConvertResult.Error(new ArgumentException("input path is same as output path."), Analysis.Empty);
         }
         return await WithFastStart(outPath, (dstPath) => {
             return Converter.CompressAsync(inPath, dstPath, progress, cancellationToken, inputInfo);
@@ -157,7 +157,7 @@ public class MediaProcessor: IMediaConverter {
     }
     public async Task<IConvertResult> ExtractAsync(string inPath, string outPath, PlayRange range, ExtractOption option, Progress progress, CancellationToken? cancellationToken = null, IAnalysis? inputInfo = null) {
         if (FileUtil.IsSameFile(inPath, outPath)) {
-            return ConvertResult.Error(new ArgumentException("input path is equals to output path."), Analysis.Empty);
+            return ConvertResult.Error(new ArgumentException("input path is same as output path."), Analysis.Empty);
         }
         if (option.FastStart) {
             return await WithFastStart(outPath, (dstPath) => {
@@ -219,7 +219,7 @@ public class MediaProcessor: IMediaConverter {
         CancellationToken cancellationToken,            // キャンセル用トークン
         IAnalysis? inputInfo = null) {                  // 入力ファイル情報（optional)
         if (FileUtil.IsSameFile(inPath, outPath)) {
-            return ConvertResult.Error(new ArgumentException("input path is equals to output path."), Analysis.Empty);
+            return ConvertResult.Error(new ArgumentException("input path is same as output path."), Analysis.Empty);
         }
         if (ranges.Count == 0) {
             return ConvertResult.Error(new Exception("No range specified"), inputInfo??Analysis.Empty);

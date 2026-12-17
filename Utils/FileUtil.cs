@@ -193,4 +193,37 @@ public static class FileUtil {
         }
     }
 
+    public static bool SafeReplace(string source, string destination) {
+        var backupFilePath = destination + ".bak";
+        try {
+            if (File.Exists(backupFilePath)) {
+                File.Delete(backupFilePath);
+            }
+        } catch (Exception ex) {
+            Logger.Error(ex, $"Failed to delete backup file '{backupFilePath}'");
+            return false;
+        }
+
+        try {
+            // バックアップを作成（destinationをリネーム）
+            File.Move(destination, backupFilePath);
+            // destinationをsourceで置き換える
+            File.Move(source, destination);
+            // ここまで成功したらバックアップを削除
+            SafeDelete(backupFilePath);
+            return true;
+        }
+        catch (Exception ex) {
+            Logger.Error(ex, $"Failed to replace '{destination}' with '{source}'");
+            // 元に戻す
+            try {
+                File.Copy(backupFilePath, destination, overwrite: true);
+                SafeDelete(backupFilePath);
+            } catch (Exception restoreEx) {
+                Logger.Error(restoreEx, $"Failed to restore backup file '{backupFilePath}' to '{destination}'");
+            }
+            return false;
+        }
+    }
+
 }
