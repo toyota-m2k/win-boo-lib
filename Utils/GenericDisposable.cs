@@ -19,6 +19,11 @@ public class GenericDisposable : IDisposable {
         prepareAction();
         return new GenericDisposable(disposeAction);
     }
+
+    public static GenericDisposable Create(Func<Action> prepareAction) {
+         return new GenericDisposable(prepareAction());
+    }
+
     public static GenericDisposable Create(Action disposeAction) {
         return new GenericDisposable(disposeAction);
     }
