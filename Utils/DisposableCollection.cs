@@ -6,8 +6,9 @@ namespace io.github.toyota32k.BooLib.Utils;
 
 public class DisposableCollection : IDisposable {
     public readonly List<IDisposable> Disposables = new List<IDisposable>();
-    public void Add(params IDisposable[] disposables) {
+    public DisposableCollection Add(params IDisposable[] disposables) {
         Disposables.AddRange(disposables);
+        return this;
     }
     public void DisposeOne(IDisposable d) {
         Disposables.Remove(d);
